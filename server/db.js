@@ -12,6 +12,10 @@ const PG_URL =
   process.env.POSTGRES_URL ||
   process.env.DATABASE_URL ||
   process.env.POSTGRES_PRISMA_URL ||
+  process.env.POSTGRES_URL_NON_POOLING ||
+  Object.entries(process.env).find(
+    ([k, v]) => /(POSTGRES_URL|DATABASE_URL)$/i.test(k) && typeof v === 'string' && v.startsWith('postgres')
+  )?.[1] ||
   '';
 
 export const DB_ENGINE = PG_URL ? 'postgres' : 'sqlite';
