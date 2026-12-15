@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { db, getUserSetting, getAppConfig } from './db.js';
+import { queryAll, getUserSetting, getAppConfig } from './db.js';
 
 export function parseRupiahAmount(text) {
   if (!text) return null;
@@ -46,27 +46,15 @@ function extractAmount(text, subject = '') {
 
 function extractAdminFee(text) {
   const m = text.match(/(?:Biaya\s+Admin|Biaya\s+Transaksi|Admin\s+Fee|Biaya)\s*[:\-]?\s*(?:Rp\.?|IDR)\s*([0-9][0-9.,]*)/i);
-  if (!m) return 0;
-  return parseRupiahAmount(`Rp ${m[1]}`) || 0;
+  return m ? parseRupiahAmount(`Rp ${m[1]}`) || 0 : 0;
 }
 
 function detectBankSource(from = '', subject = '', body = '') {
   const haystack = `${from} ${subject} ${body}`.toLowerCase();
-  if (
-    from.toLowerCase().includes('jago.com') ||
-    haystack.includes('bank jago') ||
-    haystack.includes('kantong jago') ||
-    haystack.includes('jago.com')
-  ) {
+  if (from.toLowerCase().includes('jago.com') || haystack.includes('bank jago') || haystack.includes('kantong jago') || haystack.includes('jago.com')) {
     return { account_id: 'bank_jago', bank_source: 'Bank Jago' };
   }
-  if (
-    from.toLowerCase().includes('bankmandiri.co.id') ||
-    haystack.includes("livin'") ||
-    haystack.includes('livin by mandiri') ||
-    haystack.includes('bank mandiri') ||
-    haystack.includes('mandiri')
-  ) {
+  if (from.toLowerCase().includes('bankmandiri.co.id') || haystack.includes("livin'") || haystack.includes('livin by mandiri') || haystack.includes('bank mandiri') || haystack.includes('mandiri')) {
     return { account_id: 'livin_mandiri', bank_source: "Livin' by Mandiri" };
   }
   return null;
@@ -144,14 +132,8 @@ function extractMerchant(subject = '', body = '', type = 'expense') {
   for (const re of patterns) {
     const m = body.match(re) || subject.match(re);
     if (m && m[1]) {
-      const cleaned = m[1]
-        .replace(/^\s*[-–:]\s*/, '')
-        .replace(/\s*\(.*?\)\s*$/, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (cleaned.length >= 2 && !/^rp\.?\s*\d/i.test(cleaned)) {
-        return cleaned.slice(0, 64);
-      }
+      const cleaned = m[1].replace(/^\s*[-–:]\s*/, '').replace(/\s*\(.*?\)\s*$/, '').replace(/\s+/g, ' ').trim();
+      if (cleaned.length >= 2 && !/^rp\.?\s*\d/i.test(cleaned)) return cleaned.slice(0, 64);
     }
   }
 
@@ -164,20 +146,17 @@ function extractMerchant(subject = '', body = '', type = 'expense') {
   return subjClean.slice(0, 64) || (type === 'income' ? 'Dana Masuk' : 'Transaksi');
 }
 
-export function categorizeTransaction(userId, merchant = '', description = '', type = 'expense') {
+export async function categorizeTransaction(userId, merchant = '', description = '', type = 'expense') {
   const haystack = `${merchant} ${description}`.toLowerCase();
 
-  if (
-    (haystack.includes('bank jago') || haystack.includes('jago')) &&
-    (haystack.includes('mandiri') || haystack.includes('livin'))
-  ) {
+  if ((haystack.includes('bank jago') || haystack.includes('jago')) && (haystack.includes('mandiri') || haystack.includes('livin'))) {
     return { category_id: 'internal_transfer', allocation_group: 'transfer', type: 'transfer', confidence: 0.92 };
   }
 
-  const rules = db
-    .prepare('SELECT keyword, category_id, allocation_group FROM merchant_rules WHERE user_id = ?')
-    .all(userId);
-  const cats = db.prepare('SELECT id, type FROM categories WHERE user_id = ?').all(userId);
+  const [rules, cats] = await Promise.all([
+    queryAll('SELECT keyword, category_id, allocation_group FROM merchant_rules WHERE user_id = ?', [userId]),
+    queryAll('SELECT id, type FROM categories WHERE user_id = ?', [userId]),
+  ]);
   const catTypeMap = new Map(cats.map((c) => [c.id, c.type]));
 
   let bestMatch = null;
@@ -188,20 +167,12 @@ export function categorizeTransaction(userId, merchant = '', description = '', t
     if (!cType) continue;
     if (type === 'income' && cType !== 'income') continue;
     if (type === 'expense' && cType === 'income') continue;
-    if (!bestMatch || kw.length > bestMatch.keyword.length) {
-      bestMatch = rule;
-    }
+    if (!bestMatch || kw.length > bestMatch.keyword.length) bestMatch = rule;
   }
 
   if (bestMatch) {
-    return {
-      category_id: bestMatch.category_id,
-      allocation_group: bestMatch.allocation_group,
-      type,
-      confidence: 0.95,
-    };
+    return { category_id: bestMatch.category_id, allocation_group: bestMatch.allocation_group, type, confidence: 0.95 };
   }
-
   if (type === 'income') {
     return { category_id: 'other_income', allocation_group: 'income', type: 'income', confidence: 0.72 };
   }
@@ -209,13 +180,11 @@ export function categorizeTransaction(userId, merchant = '', description = '', t
 }
 
 async function refineWithGeminiIfConfigured(userId, parsed, email) {
-  const apiKey = getUserSetting(userId, 'gemini_api_key', '') || getAppConfig('gemini_api_key', '');
+  const apiKey = (await getUserSetting(userId, 'gemini_api_key', '')) || (await getAppConfig('gemini_api_key', ''));
   if (!apiKey || parsed.ai_confidence >= 0.88) return parsed;
 
   try {
-    const categories = db
-      .prepare('SELECT id, name, type, allocation_group FROM categories WHERE user_id = ?')
-      .all(userId);
+    const categories = await queryAll('SELECT id, name, type, allocation_group FROM categories WHERE user_id = ?', [userId]);
     const catList = categories.map((c) => `${c.id} (${c.name}, ${c.type}, ${c.allocation_group})`).join(', ');
 
     const prompt = `Kamu adalah AI parser transaksi bank Indonesia (Bank Jago & Livin' by Mandiri).
@@ -224,11 +193,8 @@ From: ${email.from}
 Subject: ${email.subject}
 Body:
 ${(email.text || '').slice(0, 1500)}
-
-Kategori yang tersedia: ${catList}
-
-Kembalikan JSON dengan key:
-{"type":"expense|income|transfer","amount":number,"merchant":"string","category_id":"string","payment_method":"string","description":"string"}`;
+Kategori: ${catList}
+Format JSON: {"type":"expense|income|transfer","amount":number,"merchant":"string","category_id":"string","payment_method":"string","description":"string"}`;
 
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -281,8 +247,7 @@ export async function parseBankEmail(userId, email) {
   const text = (email.text || '').replace(/\r\n/g, '\n');
 
   const bank = detectBankSource(from, subject, text);
-  if (!bank) return null;
-  if (isNonTransactionEmail(subject, text)) return null;
+  if (!bank || isNonTransactionEmail(subject, text)) return null;
 
   const amount = extractAmount(text, subject);
   if (!amount || amount <= 0) return null;
@@ -293,7 +258,7 @@ export async function parseBankEmail(userId, email) {
   const pocketName = extractPocketName(text);
   const adminFee = extractAdminFee(text);
 
-  const cat = categorizeTransaction(userId, merchant, `${subject} ${text.slice(0, 300)}`, rawType);
+  const cat = await categorizeTransaction(userId, merchant, `${subject} ${text.slice(0, 300)}`, rawType);
   const occurredAt = email.date ? new Date(email.date).toISOString() : new Date().toISOString();
 
   let result = {

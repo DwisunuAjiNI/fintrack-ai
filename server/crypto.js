@@ -11,6 +11,14 @@ function getEncryptionKey() {
   if (process.env.ENCRYPTION_KEY) {
     return crypto.createHash('sha256').update(process.env.ENCRYPTION_KEY).digest();
   }
+  if (process.env.VERCEL) {
+    const fallbackSeed =
+      process.env.GOOGLE_CLIENT_SECRET ||
+      process.env.POSTGRES_URL ||
+      process.env.DATABASE_URL ||
+      'fintrack-vercel-default-key';
+    return crypto.createHash('sha256').update(fallbackSeed).digest();
+  }
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }

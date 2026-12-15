@@ -1,12 +1,12 @@
-import { db, getUserSetting, getAppConfig } from './db.js';
+import { queryAll, execute, getUserSetting, getAppConfig } from './db.js';
 import { getDashboardData } from './analytics.js';
 
 function rp(amount) {
   return `Rp ${Math.round(Number(amount || 0)).toLocaleString('id-ID')}`;
 }
 
-export function generateAgentInsights(userId, period = 'month', date = null) {
-  const data = getDashboardData(userId, { period, date });
+export async function generateAgentInsights(userId, period = 'month', date = null) {
+  const data = await getDashboardData(userId, { period, date });
   const insights = [];
 
   if (data.summary.tx_count === 0) {
@@ -89,13 +89,21 @@ export async function askFinanceAgent(userId, userMessage) {
   const text = String(userMessage || '').trim();
   if (!text) return { reply: 'Halo! Tanyakan apa saja tentang pengeluaran, pemasukan, atau alokasi keuangan kamu.' };
 
-  db.prepare('INSERT INTO ai_chat_history (user_id, role, content) VALUES (?, ?, ?)').run(userId, 'user', text);
+  const now = new Date().toISOString();
+  await execute('INSERT INTO ai_chat_history (user_id, role, content, created_at) VALUES (?, ?, ?, ?)', [
+    userId,
+    'user',
+    text,
+    now,
+  ]);
 
-  const monthData = getDashboardData(userId, { period: 'month' });
-  const weekData = getDashboardData(userId, { period: 'week' });
-  const dayData = getDashboardData(userId, { period: 'day' });
+  const [monthData, weekData, dayData] = await Promise.all([
+    getDashboardData(userId, { period: 'month' }),
+    getDashboardData(userId, { period: 'week' }),
+    getDashboardData(userId, { period: 'day' }),
+  ]);
 
-  const geminiKey = getUserSetting(userId, 'gemini_api_key', '') || getAppConfig('gemini_api_key', '');
+  const geminiKey = (await getUserSetting(userId, 'gemini_api_key', '')) || (await getAppConfig('gemini_api_key', ''));
   let reply = '';
 
   if (geminiKey) {
@@ -105,7 +113,12 @@ export async function askFinanceAgent(userId, userMessage) {
     reply = buildLocalIntelligentReply(text, { dayData, weekData, monthData });
   }
 
-  db.prepare('INSERT INTO ai_chat_history (user_id, role, content) VALUES (?, ?, ?)').run(userId, 'assistant', reply);
+  await execute('INSERT INTO ai_chat_history (user_id, role, content, created_at) VALUES (?, ?, ?, ?)', [
+    userId,
+    'assistant',
+    reply,
+    new Date().toISOString(),
+  ]);
   return { reply };
 }
 
@@ -137,10 +150,9 @@ async function tryGeminiChat(userId, userMessage, { dayData, weekData, monthData
       },
     };
 
-    const recentHistory = db
-      .prepare('SELECT role, content FROM ai_chat_history WHERE user_id = ? ORDER BY id DESC LIMIT 6')
-      .all(userId)
-      .reverse();
+    const recentHistory = (
+      await queryAll('SELECT role, content FROM ai_chat_history WHERE user_id = ? ORDER BY id DESC LIMIT 6', [userId])
+    ).reverse();
 
     const systemPrompt = `Kamu adalah FinTrack AI, asisten keuangan pribadi bergaya ramah, ringkas, dan cerdas (bahasa Indonesia).
 Gunakan HANYA data keuangan aktual pengguna berikut (dalam Rupiah):

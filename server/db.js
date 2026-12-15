@@ -1,36 +1,138 @@
-import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import pg from 'pg';
 import { encryptSecret, decryptSecret } from './crypto.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 export const DB_PATH = path.join(DATA_DIR, 'fintrack-cloud.db');
 
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+const PG_URL =
+  process.env.POSTGRES_URL ||
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_PRISMA_URL ||
+  '';
+
+export const DB_ENGINE = PG_URL ? 'postgres' : 'sqlite';
+
+let pgPool = null;
+let sqliteDb = null;
+let initPromise = null;
+
+async function getSqlite() {
+  if (sqliteDb) return sqliteDb;
+  const { DatabaseSync } = await import('node:sqlite');
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  sqliteDb = new DatabaseSync(DB_PATH);
+  sqliteDb.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  return sqliteDb;
 }
 
-export const db = new DatabaseSync(DB_PATH);
+function getPgPool() {
+  if (pgPool) return pgPool;
+  pgPool = new pg.Pool({
+    connectionString: PG_URL,
+    ssl: PG_URL.includes('localhost') || PG_URL.includes('127.0.0.1') ? false : { rejectUnauthorized: false },
+    max: 5,
+    idleTimeoutMillis: 15000,
+  });
+  return pgPool;
+}
 
-db.exec(`
-  PRAGMA journal_mode = WAL;
-  PRAGMA foreign_keys = ON;
-`);
+/**
+ * Convert SQLite-style `?` placeholders to Postgres `$1, $2...` safely (ignoring single-quoted literals).
+ */
+function toPgSql(sql) {
+  let out = '';
+  let idx = 0;
+  let inQuote = false;
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i];
+    if (ch === "'" && sql[i - 1] !== '\\') {
+      inQuote = !inQuote;
+      out += ch;
+    } else if (ch === '?' && !inQuote) {
+      out += `$${++idx}`;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
 
-export function initDatabase() {
-  db.exec(`
-    -- App-level configuration (e.g. Google OAuth Client ID/Secret if not provided via .env)
+export async function queryOne(sql, params = []) {
+  if (DB_ENGINE === 'postgres') {
+    const res = await getPgPool().query(toPgSql(sql), params);
+    return res.rows[0] || null;
+  }
+  const db = await getSqlite();
+  return db.prepare(sql).get(...params) || null;
+}
+
+export async function queryAll(sql, params = []) {
+  if (DB_ENGINE === 'postgres') {
+    const res = await getPgPool().query(toPgSql(sql), params);
+    return res.rows;
+  }
+  const db = await getSqlite();
+  return db.prepare(sql).all(...params);
+}
+
+export async function execute(sql, params = []) {
+  if (DB_ENGINE === 'postgres') {
+    const res = await getPgPool().query(toPgSql(sql), params);
+    return {
+      changes: res.rowCount || 0,
+      rows: res.rows || [],
+      lastInsertRowid: res.rows?.[0]?.id ?? null,
+    };
+  }
+  const db = await getSqlite();
+  const hasReturning = /\bRETURNING\b/i.test(sql);
+  if (hasReturning) {
+    const row = db.prepare(sql).get(...params);
+    return { changes: row ? 1 : 0, rows: row ? [row] : [], lastInsertRowid: row?.id ?? null };
+  }
+  const info = db.prepare(sql).run(...params);
+  return { changes: Number(info.changes || 0), rows: [], lastInsertRowid: Number(info.lastInsertRowid || 0) };
+}
+
+export async function execRaw(sql) {
+  if (DB_ENGINE === 'postgres') {
+    await getPgPool().query(sql);
+    return;
+  }
+  const db = await getSqlite();
+  db.exec(sql);
+}
+
+export async function ensureDatabaseReady() {
+  if (!initPromise) {
+    initPromise = initDatabase().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
+
+export async function initDatabase() {
+  const pk = DB_ENGINE === 'postgres' ? 'SERIAL PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+  const real = DB_ENGINE === 'postgres' ? 'DOUBLE PRECISION' : 'REAL';
+  const bigint = DB_ENGINE === 'postgres' ? 'BIGINT' : 'INTEGER';
+
+  await execRaw(`
     CREATE TABLE IF NOT EXISTS app_config (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL,
-      updated_at TEXT DEFAULT (datetime('now'))
+      updated_at TEXT DEFAULT ''
     );
 
-    -- Multi-user accounts (Sign in with Google or Demo Guest)
     CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id ${pk},
       google_sub TEXT UNIQUE,
       email TEXT NOT NULL UNIQUE,
       name TEXT NOT NULL,
@@ -38,35 +140,32 @@ export function initDatabase() {
       is_demo_user INTEGER DEFAULT 0,
       google_access_token TEXT DEFAULT '',
       google_refresh_token TEXT DEFAULT '',
-      google_token_expiry INTEGER DEFAULT 0,
-      created_at TEXT DEFAULT (datetime('now')),
-      last_login_at TEXT DEFAULT (datetime('now'))
+      google_token_expiry ${bigint} DEFAULT 0,
+      created_at TEXT DEFAULT '',
+      last_login_at TEXT DEFAULT ''
     );
 
-    -- Persistent HTTP-only cookie sessions
     CREATE TABLE IF NOT EXISTS sessions (
       token TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       expires_at TEXT NOT NULL,
-      created_at TEXT DEFAULT (datetime('now'))
+      created_at TEXT DEFAULT ''
     );
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
-    -- Per-user bank accounts (Bank Jago, Livin' by Mandiri, Tunai)
     CREATE TABLE IF NOT EXISTS accounts (
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       id TEXT NOT NULL,
       name TEXT NOT NULL,
       bank_code TEXT NOT NULL,
       account_number_hint TEXT DEFAULT '',
-      initial_balance REAL DEFAULT 0,
+      initial_balance ${real} DEFAULT 0,
       color TEXT NOT NULL,
       accent_bg TEXT NOT NULL,
-      created_at TEXT DEFAULT (datetime('now')),
+      created_at TEXT DEFAULT '',
       PRIMARY KEY (user_id, id)
     );
 
-    -- Per-user categories & budgets
     CREATE TABLE IF NOT EXISTS categories (
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       id TEXT NOT NULL,
@@ -75,22 +174,21 @@ export function initDatabase() {
       allocation_group TEXT NOT NULL CHECK(allocation_group IN ('needs', 'wants', 'savings', 'income', 'transfer')),
       icon TEXT NOT NULL,
       color TEXT NOT NULL,
-      monthly_budget REAL DEFAULT 0,
+      monthly_budget ${real} DEFAULT 0,
       sort_order INTEGER DEFAULT 0,
       PRIMARY KEY (user_id, id)
     );
 
-    -- Per-user transactions (strictly isolated by user_id)
     CREATE TABLE IF NOT EXISTS transactions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id ${pk},
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       gmail_message_id TEXT,
       dedupe_hash TEXT NOT NULL,
       account_id TEXT NOT NULL,
       bank_source TEXT NOT NULL,
       type TEXT NOT NULL CHECK(type IN ('expense', 'income', 'transfer')),
-      amount REAL NOT NULL,
-      admin_fee REAL DEFAULT 0,
+      amount ${real} NOT NULL,
+      admin_fee ${real} DEFAULT 0,
       merchant TEXT NOT NULL,
       description TEXT DEFAULT '',
       category_id TEXT NOT NULL,
@@ -101,33 +199,30 @@ export function initDatabase() {
       raw_email_from TEXT DEFAULT '',
       raw_email_subject TEXT DEFAULT '',
       raw_email_snippet TEXT DEFAULT '',
-      ai_confidence REAL DEFAULT 1.0,
+      ai_confidence ${real} DEFAULT 1.0,
       is_manual INTEGER DEFAULT 0,
       is_demo INTEGER DEFAULT 0,
-      created_at TEXT DEFAULT (datetime('now')),
-      updated_at TEXT DEFAULT (datetime('now')),
+      created_at TEXT DEFAULT '',
+      updated_at TEXT DEFAULT '',
       UNIQUE(user_id, gmail_message_id),
       UNIQUE(user_id, dedupe_hash)
     );
-
     CREATE INDEX IF NOT EXISTS idx_tx_user_date ON transactions(user_id, occurred_at DESC);
     CREATE INDEX IF NOT EXISTS idx_tx_user_account ON transactions(user_id, account_id);
     CREATE INDEX IF NOT EXISTS idx_tx_user_cat ON transactions(user_id, category_id);
 
-    -- Per-user AI learned merchant rules
     CREATE TABLE IF NOT EXISTS merchant_rules (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id ${pk},
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       keyword TEXT NOT NULL,
       category_id TEXT NOT NULL,
       allocation_group TEXT NOT NULL,
-      created_at TEXT DEFAULT (datetime('now')),
+      created_at TEXT DEFAULT '',
       UNIQUE(user_id, keyword)
     );
 
-    -- Per-user sync history logs
     CREATE TABLE IF NOT EXISTS sync_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id ${pk},
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       mode TEXT NOT NULL,
       status TEXT NOT NULL,
@@ -140,44 +235,40 @@ export function initDatabase() {
     );
     CREATE INDEX IF NOT EXISTS idx_synclogs_user ON sync_logs(user_id, id DESC);
 
-    -- Per-user preferences & encrypted keys
     CREATE TABLE IF NOT EXISTS user_settings (
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       key TEXT NOT NULL,
       value TEXT NOT NULL,
-      updated_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT '',
       PRIMARY KEY (user_id, key)
     );
 
-    -- Per-user AI chat history
     CREATE TABLE IF NOT EXISTS ai_chat_history (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id ${pk},
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
       content TEXT NOT NULL,
       metadata TEXT DEFAULT '{}',
-      created_at TEXT DEFAULT (datetime('now'))
+      created_at TEXT DEFAULT ''
     );
     CREATE INDEX IF NOT EXISTS idx_chat_user ON ai_chat_history(user_id, id ASC);
   `);
 }
 
-/**
- * Seed default Bank Jago, Livin' by Mandiri, categories, merchant rules, and settings for a brand-new user.
- */
-export function seedUserWorkspace(userId, displayName = 'Kamu') {
+export async function seedUserWorkspace(userId, displayName = 'Kamu') {
+  const now = new Date().toISOString();
   const defaultAccounts = [
     ['bank_jago', 'Bank Jago', 'jago', 'Kantong Utama', 0, '#F59E0B', '#FEF3C7'],
     ['livin_mandiri', "Livin' by Mandiri", 'livin', 'Tabungan Mandiri', 0, '#003D79', '#DBEAFE'],
     ['cash_other', 'Tunai / Lainnya', 'cash', 'Dompet Tunai', 0, '#34C759', '#DCFCE7'],
   ];
 
-  const insertAccount = db.prepare(`
-    INSERT OR IGNORE INTO accounts (user_id, id, name, bank_code, account_number_hint, initial_balance, color, accent_bg)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `);
   for (const a of defaultAccounts) {
-    insertAccount.run(userId, ...a);
+    await execute(
+      `INSERT INTO accounts (user_id, id, name, bank_code, account_number_hint, initial_balance, color, accent_bg, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+      [userId, ...a, now]
+    );
   }
 
   const defaultCategories = [
@@ -204,12 +295,12 @@ export function seedUserWorkspace(userId, displayName = 'Kamu') {
     ['internal_transfer', 'Transfer Antar Rekening', 'transfer', 'transfer', 'ArrowLeftRight', '#636366', 0, 30],
   ];
 
-  const insertCat = db.prepare(`
-    INSERT OR IGNORE INTO categories (user_id, id, name, type, allocation_group, icon, color, monthly_budget, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
   for (const c of defaultCategories) {
-    insertCat.run(userId, ...c);
+    await execute(
+      `INSERT INTO categories (user_id, id, name, type, allocation_group, icon, color, monthly_budget, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+      [userId, ...c]
+    );
   }
 
   const defaultRules = [
@@ -254,12 +345,13 @@ export function seedUserWorkspace(userId, displayName = 'Kamu') {
     ['cashback', 'cashback', 'income'], ['refund', 'cashback', 'income'],
   ];
 
-  const insertRule = db.prepare(`
-    INSERT OR IGNORE INTO merchant_rules (user_id, keyword, category_id, allocation_group)
-    VALUES (?, ?, ?, ?)
-  `);
+  // Batch insert merchant rules efficiently
   for (const [kw, catId, alloc] of defaultRules) {
-    insertRule.run(userId, kw, catId, alloc);
+    await execute(
+      `INSERT INTO merchant_rules (user_id, keyword, category_id, allocation_group, created_at)
+       VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+      [userId, kw, catId, alloc, now]
+    );
   }
 
   const defaultSettings = {
@@ -278,61 +370,58 @@ export function seedUserWorkspace(userId, displayName = 'Kamu') {
     user_name: displayName || 'Kamu',
   };
 
-  const insertSetting = db.prepare(`
-    INSERT OR IGNORE INTO user_settings (user_id, key, value) VALUES (?, ?, ?)
-  `);
   for (const [k, v] of Object.entries(defaultSettings)) {
-    insertSetting.run(userId, k, v);
+    await execute(
+      `INSERT INTO user_settings (user_id, key, value, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+      [userId, k, v, now]
+    );
   }
 }
 
-// App-level config (server OAuth Client ID/Secret — falls back to process.env)
 const SENSITIVE_APP_KEYS = new Set(['google_client_secret']);
 
-export function getAppConfig(key, fallback = '') {
+export async function getAppConfig(key, fallback = '') {
   if (key === 'google_client_id' && process.env.GOOGLE_CLIENT_ID) return process.env.GOOGLE_CLIENT_ID.trim();
   if (key === 'google_client_secret' && process.env.GOOGLE_CLIENT_SECRET) return process.env.GOOGLE_CLIENT_SECRET.trim();
   if (key === 'gemini_api_key' && process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY.trim();
 
-  const row = db.prepare('SELECT value FROM app_config WHERE key = ?').get(key);
+  const row = await queryOne('SELECT value FROM app_config WHERE key = ?', [key]);
   if (!row) return fallback;
   return SENSITIVE_APP_KEYS.has(key) ? decryptSecret(row.value) : row.value;
 }
 
-export function setAppConfig(key, value) {
+export async function setAppConfig(key, value) {
   const strVal = String(value ?? '');
   const toStore = SENSITIVE_APP_KEYS.has(key) && strVal ? encryptSecret(strVal) : strVal;
-  db.prepare(`
-    INSERT INTO app_config (key, value, updated_at)
-    VALUES (?, ?, datetime('now'))
-    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')
-  `).run(key, toStore);
+  const now = new Date().toISOString();
+  await execute(
+    `INSERT INTO app_config (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    [key, toStore, now]
+  );
 }
 
-// User-level settings
 const SENSITIVE_USER_KEYS = new Set(['gmail_app_password', 'gemini_api_key']);
 
-export function getUserSetting(userId, key, fallback = '') {
-  const row = db.prepare('SELECT value FROM user_settings WHERE user_id = ? AND key = ?').get(userId, key);
+export async function getUserSetting(userId, key, fallback = '') {
+  const row = await queryOne('SELECT value FROM user_settings WHERE user_id = ? AND key = ?', [userId, key]);
   if (!row) return fallback;
-  if (SENSITIVE_USER_KEYS.has(key)) {
-    return decryptSecret(row.value);
-  }
-  return row.value;
+  return SENSITIVE_USER_KEYS.has(key) ? decryptSecret(row.value) : row.value;
 }
 
-export function setUserSetting(userId, key, value) {
+export async function setUserSetting(userId, key, value) {
   const strVal = String(value ?? '');
   const toStore = SENSITIVE_USER_KEYS.has(key) && strVal ? encryptSecret(strVal) : strVal;
-  db.prepare(`
-    INSERT INTO user_settings (user_id, key, value, updated_at)
-    VALUES (?, ?, ?, datetime('now'))
-    ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')
-  `).run(userId, key, toStore);
+  const now = new Date().toISOString();
+  await execute(
+    `INSERT INTO user_settings (user_id, key, value, updated_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    [userId, key, toStore, now]
+  );
 }
 
-export function getAllUserSettingsPublic(userId) {
-  const rows = db.prepare('SELECT key, value FROM user_settings WHERE user_id = ?').all(userId);
+export async function getAllUserSettingsPublic(userId) {
+  const rows = await queryAll('SELECT key, value FROM user_settings WHERE user_id = ?', [userId]);
   const result = {};
   for (const row of rows) {
     if (SENSITIVE_USER_KEYS.has(row.key)) {
@@ -343,7 +432,6 @@ export function getAllUserSettingsPublic(userId) {
       result[row.key] = row.value;
     }
   }
-  // If server-wide GEMINI_API_KEY is set, reflect availability too
   if (process.env.GEMINI_API_KEY) {
     result.gemini_api_key_configured = true;
   }

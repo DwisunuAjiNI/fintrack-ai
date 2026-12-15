@@ -1,66 +1,40 @@
-# Panduan Deploy FinTrack AI ke Cloud (Bisa Dipakai & Di-Download Orang Lain)
+# Panduan Deploy FinTrack AI ke Vercel (Gratis + Database Cloud Postgres Permanen)
 
-FinTrack AI kini sudah **Multi-User SaaS + Installable PWA (iPhone, Android, Windows, Mac)** dengan **1-Klik Sign in with Google**. Setiap pengguna punya ruang data & database transaksi yang terpisah total dan aman.
-
----
-
-## Langkah 1: Push Kode ke GitHub
-
-```bash
-git init
-git add .
-git commit -m "FinTrack AI Multi-User PWA"
-# Buat repo baru di github.com lalu push:
-git remote add origin https://github.com/USERNAME/fintrack-ai.git
-git branch -M main
-git push -u origin main
-```
+FinTrack AI mendukung **Dual Database Engine**:
+- **Di Vercel (Cloud):** otomatis memakai **Cloud PostgreSQL** (`POSTGRES_URL` / `DATABASE_URL` dari Neon di Vercel Marketplace — 100% gratis & permanen!).
+- **Di Lokal:** otomatis memakai **SQLite** lokal.
 
 ---
 
-## Langkah 2: Deploy ke Cloud (Pilih Railway atau Render — 3 Menit)
+## Langkah 1: Import ke Vercel (1 Menit)
+1. Buka **https://vercel.com/new** → login dengan GitHub.
+2. Pilih repository **`DwisunuAjiNI/fintrack-ai`** → klik **Import**.
+3. Langsung klik **Deploy** dulu agar kamu dapat domain publik (misal `https://fintrack-ai-xxx.vercel.app`).
 
-### Opsi A: Railway (Paling Cepat & Mendukung Persistent Volume)
-1. Buka **https://railway.app** → **New Project → Deploy from GitHub Repo** → pilih repo `fintrack-ai`.
-2. Railway otomatis mendeteksi **[Dockerfile](Dockerfile)**.
-3. Tambahkan **Volume** → Mount Path: `/var/data` (agar database SQLite permanen & tidak hilang saat redeploy).
-4. Buka tab **Settings → Networking → Generate Domain** (misalnya: `https://fintrack-ai.up.railway.app`).
-5. Buka tab **Variables**, tambahkan:
-   - `APP_URL` = `https://fintrack-ai.up.railway.app`
-   - `DATA_DIR` = `/var/data`
-   - `ENCRYPTION_KEY` = string acak 32+ karakter
-   - `GOOGLE_CLIENT_ID` = *(dari Langkah 3)*
-   - `GOOGLE_CLIENT_SECRET` = *(dari Langkah 3)*
+---
+
+## Langkah 2: Pasang Database Postgres Permanen di Vercel (30 Detik, Gratis)
+1. Di halaman project Vercel kamu → klik tab **Storage** → **Create Database** → pilih **Neon (Serverless Postgres)** → klik **Create / Connect** ke project `fintrack-ai`.
+2. Vercel otomatis menambahkan variabel `POSTGRES_URL` & `DATABASE_URL` ke project kamu! Semua tabel akan dibuat otomatis saat web pertama kali dibuka.
+
+---
+
+## Langkah 3: Aktifkan "Sign in with Google" untuk Semua Pengguna
+1. Buka **Google Cloud Console**:
+   - Aktifkan **Gmail API**: https://console.cloud.google.com/apis/library/gmail.googleapis.com
+   - Atur **OAuth Consent Screen** (External): https://console.cloud.google.com/auth/overview
+     - Homepage: `https://DOMAIN-VERCEL-KAMU`
+     - Privacy Policy: `https://DOMAIN-VERCEL-KAMU/privacy`
+     - Terms: `https://DOMAIN-VERCEL-KAMU/terms`
+   - Buat **OAuth Client ID (Web Application)**: https://console.cloud.google.com/apis/credentials
+     - Tambahkan **Authorized Redirect URI**:
+       `https://DOMAIN-VERCEL-KAMU/api/auth/google/callback`
+2. Di Vercel Project → **Settings → Environment Variables**, tambahkan:
+   - `APP_URL` = `https://DOMAIN-VERCEL-KAMU`
+   - `ENCRYPTION_KEY` = *(string acak 64 huruf)*
+   - `GOOGLE_CLIENT_ID` = *(dari Google Cloud)*
+   - `GOOGLE_CLIENT_SECRET` = *(dari Google Cloud)*
    - `GEMINI_API_KEY` = *(opsional)*
+3. Klik tab **Deployments** → klik **Redeploy** pada deployment terbaru.
 
-### Opsi B: Render (1-Klik via `render.yaml`)
-1. Buka **https://dashboard.render.com** → **New → Blueprint** → hubungkan repo `fintrack-ai`.
-2. Render otomatis membaca **[render.yaml](render.yaml)** termasuk disk `/var/data`.
-3. Isi variabel `APP_URL`, `GOOGLE_CLIENT_ID`, dan `GOOGLE_CLIENT_SECRET`.
-
----
-
-## Langkah 3: Aktifkan "Sign in with Google" untuk Semua Pengguna (Sekali Saja)
-
-1. Buka **Google Cloud Console** → aktifkan **Gmail API**.
-2. Di **Google Auth Platform / OAuth Consent Screen**:
-   - Pilih **External**.
-   - Isi Homepage: `https://DOMAIN-KAMU`
-   - Isi Privacy Policy: `https://DOMAIN-KAMU/privacy` (halaman ini sudah otomatis tersedia di FinTrack AI!)
-   - Isi Terms of Service: `https://DOMAIN-KAMU/terms`
-   - Tambahkan scope `gmail.readonly`.
-3. Di **Credentials → Create OAuth Client ID (Web Application)**:
-   - Tambahkan **Authorized Redirect URI**:
-     `https://DOMAIN-KAMU/api/auth/google/callback`
-   - Salin `Client ID` & `Client Secret` ke Environment Variables server kamu.
-4. **Catatan penting untuk publik (>100 pengguna):**
-   - Awalnya Google OAuth berada di mode **Testing** (bisa langsung dipakai hingga **100 orang** yang emailnya kamu daftarkan di *Test Users*).
-   - Untuk membuka akses ke **semua orang tanpa batas** tanpa layar peringatan Google, klik **Publish App → Submit for Verification** di Google Cloud Console (halaman `/privacy` & `/terms` sudah siap untuk proses verifikasi tersebut).
-
----
-
-## Cara Orang Lain "Download / Install" FinTrack AI di HP & Laptop
-
-Begitu sudah online di `https://DOMAIN-KAMU`:
-- **iPhone (Safari):** Buka link → klik tombol **Install Aplikasi** di FinTrack AI (atau ikon Share `↑` → **Add to Home Screen**). Ikon FinTrack AI muncul di Home Screen iPhone & terbuka full-screen seperti aplikasi App Store!
-- **Android (Chrome) & Laptop (Chrome/Edge):** Buka link → klik tombol **Download / Install Aplikasi** di dalam app → otomatis terpasang sebagai aplikasi mandiri!
+Selesai! Bagikan link Vercel kamu — siapa saja bisa buka di iPhone/Android/Laptop, klik **Download / Install Aplikasi**, dan **Sign in with Google**!

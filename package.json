@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "AI Finance Agent & Personal Money Tracker with Gmail Auto-Sync for Bank Jago & Livin' by Mandiri",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev:server": "node --watch server/index.js",
     "dev:client": "vite",
@@ -15,6 +18,7 @@
     "imapflow": "^1.0.171",
     "lucide-react": "^0.511.0",
     "mailparser": "^3.7.2",
+    "pg": "^8.23.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "recharts": "^2.15.3"
