@@ -1,0 +1,28 @@
+{
+  "name": "fintrack-ai",
+  "version": "1.0.0",
+  "description": "AI Finance Agent & Personal Money Tracker with Gmail Auto-Sync for Bank Jago & Livin' by Mandiri",
+  "type": "module",
+  "scripts": {
+    "dev:server": "node --watch server/index.js",
+    "dev:client": "vite",
+    "build": "vite build",
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "imapflow": "^1.0.171",
+    "lucide-react": "^0.511.0",
+    "mailparser": "^3.7.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "recharts": "^2.15.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.7",
+    "@vitejs/plugin-react": "^4.5.0",
+    "tailwindcss": "^4.1.7",
+    "vite": "^6.3.5"
+  }
+}

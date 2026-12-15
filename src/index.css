@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --ios-bg: #F2F2F7;
+    --ios-card: #FFFFFF;
+    --ios-card-secondary: #F9F9FB;
+    --ios-elevated: rgba(255, 255, 255, 0.82);
+    --ios-border: rgba(60, 60, 67, 0.08);
+    --ios-separator: rgba(60, 60, 67, 0.1);
+    --ios-text: #1C1C1E;
+    --ios-text-secondary: #6E6E73;
+    --ios-text-tertiary: #8E8E93;
+    --ios-fill: rgba(120, 120, 128, 0.12);
+    --ios-blue: #007AFF;
+    --ios-green: #34C759;
+    --ios-red: #FF3B30;
+    --ios-orange: #FF9500;
+    --ios-purple: #AF52DE;
+    --ios-indigo: #5856D6;
+    --ios-shadow: 0 2px 16px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.025);
+  }
+
+  .dark {
+    --ios-bg: #000000;
+    --ios-card: #1C1C1E;
+    --ios-card-secondary: #2C2C2E;
+    --ios-elevated: rgba(28, 28, 30, 0.82);
+    --ios-border: rgba(255, 255, 255, 0.08);
+    --ios-separator: rgba(255, 255, 255, 0.1);
+    --ios-text: #F5F5F7;
+    --ios-text-secondary: #AEAEB2;
+    --ios-text-tertiary: #8E8E93;
+    --ios-fill: rgba(120, 120, 128, 0.28);
+    --ios-blue: #0A84FF;
+    --ios-green: #30D158;
+    --ios-red: #FF453A;
+    --ios-orange: #FF9F0A;
+    --ios-purple: #BF5AF2;
+    --ios-indigo: #5E5CE6;
+    --ios-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  html,
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+    background-color: var(--ios-bg);
+    color: var(--ios-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ios-card {
+  background-color: var(--ios-card);
+  border: 1px solid var(--ios-border);
+  box-shadow: var(--ios-shadow);
+  border-radius: 22px;
+}
+
+.ios-glass {
+  background-color: var(--ios-elevated);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+.ios-segmented {
+  background-color: var(--ios-fill);
+  border-radius: 12px;
+  padding: 3px;
+}
+
+.ios-segmented-active {
+  background-color: var(--ios-card);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.05);
+}
+
+.dark .ios-segmented-active {
+  background-color: #3A3A3C;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.ios-input {
+  background-color: var(--ios-fill);
+  color: var(--ios-text);
+  border: 1px solid transparent;
+  transition: all 0.18s ease;
+}
+
+.ios-input:focus {
+  outline: none;
+  border-color: var(--ios-blue);
+  background-color: var(--ios-card);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+}
+
+.ios-press {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
+}
+
+.ios-press:active {
+  transform: scale(0.975);
+}
+
+/* Custom sleek macOS/iOS scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(142, 142, 147, 0.35);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(142, 142, 147, 0.55);
+}
+
+@keyframes fadeInSlide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-ios-in {
+  animation: fadeInSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

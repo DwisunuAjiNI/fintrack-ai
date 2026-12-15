@@ -1,0 +1,324 @@
+import crypto from 'node:crypto';
+import { db, getUserSetting, getAppConfig } from './db.js';
+
+export function parseRupiahAmount(text) {
+  if (!text) return null;
+  const cleaned = String(text).replace(/\u00a0/g, ' ');
+  const match = cleaned.match(/(?:Rp\.?|IDR)\s*([0-9][0-9.,]*)/i);
+  if (!match) return null;
+
+  let raw = match[1].replace(/[.,]+$/, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(raw)) {
+    raw = raw.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d+(,\d{1,2})$/.test(raw)) {
+    raw = raw.replace(',', '.');
+  } else if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(raw)) {
+    raw = raw.replace(/,/g, '');
+  } else {
+    const parts = raw.split(/[.,]/);
+    if (parts.length > 1 && parts[parts.length - 1].length === 2) {
+      const dec = parts.pop();
+      raw = `${parts.join('')}.${dec}`;
+    } else {
+      raw = raw.replace(/[.,]/g, '');
+    }
+  }
+
+  const num = Number.parseFloat(raw);
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
+}
+
+function extractAmount(text, subject = '') {
+  const labeledPatterns = [
+    /(?:Total\s+Transaksi|Total\s+Pembayaran|Total\s+Bayar|Total\s+Debit|Total)\s*[:\-]?\s*(?:Rp\.?|IDR)\s*([0-9][0-9.,]*)/i,
+    /(?:Nominal\s+Transaksi|Nominal|Jumlah\s+Transaksi|Jumlah\s+Transfer|Jumlah|Amount|Nilai\s+Transaksi)\s*[:\-]?\s*(?:Rp\.?|IDR)\s*([0-9][0-9.,]*)/i,
+    /(?:sebesar|senilai)\s*(?:Rp\.?|IDR)\s*([0-9][0-9.,]*)/i,
+  ];
+  for (const re of labeledPatterns) {
+    const m = text.match(re) || subject.match(re);
+    if (m) {
+      const parsed = parseRupiahAmount(`Rp ${m[1]}`);
+      if (parsed) return parsed;
+    }
+  }
+  return parseRupiahAmount(subject) || parseRupiahAmount(text);
+}
+
+function extractAdminFee(text) {
+  const m = text.match(/(?:Biaya\s+Admin|Biaya\s+Transaksi|Admin\s+Fee|Biaya)\s*[:\-]?\s*(?:Rp\.?|IDR)\s*([0-9][0-9.,]*)/i);
+  if (!m) return 0;
+  return parseRupiahAmount(`Rp ${m[1]}`) || 0;
+}
+
+function detectBankSource(from = '', subject = '', body = '') {
+  const haystack = `${from} ${subject} ${body}`.toLowerCase();
+  if (
+    from.toLowerCase().includes('jago.com') ||
+    haystack.includes('bank jago') ||
+    haystack.includes('kantong jago') ||
+    haystack.includes('jago.com')
+  ) {
+    return { account_id: 'bank_jago', bank_source: 'Bank Jago' };
+  }
+  if (
+    from.toLowerCase().includes('bankmandiri.co.id') ||
+    haystack.includes("livin'") ||
+    haystack.includes('livin by mandiri') ||
+    haystack.includes('bank mandiri') ||
+    haystack.includes('mandiri')
+  ) {
+    return { account_id: 'livin_mandiri', bank_source: "Livin' by Mandiri" };
+  }
+  return null;
+}
+
+function isNonTransactionEmail(subject = '', body = '') {
+  const s = `${subject} ${body.slice(0, 400)}`.toLowerCase();
+  const ignoreKeywords = [
+    'kode otp', 'otp anda', 'kode verifikasi', 'verification code', 'reset password',
+    'ubah password', 'login baru', 'perangkat baru', 'promo spesial', 'diskon hingga',
+    'cashback hingga', 'newsletter', 'e-statement', 'mutasi rekening bulanan',
+    'syarat dan ketentuan', 'perubahan kebijakan', 'gagal diproses', 'transaksi gagal', 'dibatalkan',
+  ];
+  return ignoreKeywords.some((k) => s.includes(k));
+}
+
+function detectTransactionType(subject = '', body = '') {
+  const combined = `${subject}\n${body}`.toLowerCase();
+  const incomeSignals = [
+    'uang masuk', 'dana masuk', 'transfer masuk', 'kamu baru saja menerima uang',
+    'anda menerima uang', 'berhasil diterima', 'transaksi kredit', 'kredit sebesar',
+    'penambahan saldo', 'terima transfer', 'received money', 'incoming transfer',
+    'bunga kantong', 'bunga tabungan', 'cashback masuk', 'refund berhasil', 'gaji masuk', 'payroll',
+  ];
+  const expenseSignals = [
+    'pembayaran berhasil', 'pembayaran qris', 'transaksi qris', 'transfer berhasil',
+    'transfer keluar', 'uang keluar', 'dana keluar', 'transaksi debit', 'debit sebesar',
+    'pembelian berhasil', 'top up berhasil', 'top-up berhasil', 'tarik tunai', 'bayar tagihan',
+    'kartu debit', 'auto debit', 'kamu baru saja bayar', 'kamu baru saja transfer',
+    'transaksi anda berhasil', 'payment successful',
+  ];
+
+  const hasIncome = incomeSignals.some((k) => combined.includes(k));
+  const hasExpense = expenseSignals.some((k) => combined.includes(k));
+  if (hasIncome && !hasExpense) return 'income';
+  if (hasIncome && (subject.toLowerCase().includes('terima') || subject.toLowerCase().includes('masuk') || subject.toLowerCase().includes('kredit'))) {
+    return 'income';
+  }
+  return 'expense';
+}
+
+function extractPaymentMethod(subject = '', body = '') {
+  const text = `${subject} ${body}`.toLowerCase();
+  if (text.includes('qris')) return 'QRIS';
+  if (text.includes('virtual account') || text.includes('va ')) return 'Virtual Account';
+  if (text.includes('kartu debit') || text.includes('visa') || text.includes('debit card')) return 'Kartu Debit';
+  if (text.includes('bi-fast') || text.includes('bifast')) return 'BI-FAST';
+  if (text.includes('top up') || text.includes('top-up') || text.includes('e-wallet')) return 'Top Up';
+  if (text.includes('auto debit') || text.includes('autodebit')) return 'Auto Debit';
+  if (text.includes('tarik tunai') || text.includes('atm')) return 'Tarik Tunai';
+  if (text.includes('transfer')) return 'Transfer';
+  if (text.includes('pembayaran') || text.includes('bayar')) return 'Pembayaran';
+  return 'Transaksi Bank';
+}
+
+function extractPocketName(body = '') {
+  const m = body.match(/(?:Kantong|Sumber\s+Dana|Dari\s+Kantong|Ke\s+Kantong|Rekening\s+Sumber)\s*[:\-]?\s*([^\n\r|]{2,45})/i);
+  return m ? m[1].trim().replace(/\s+/g, ' ') : '';
+}
+
+function extractMerchant(subject = '', body = '', type = 'expense') {
+  const patterns =
+    type === 'income'
+      ? [
+          /(?:Dari|Pengirim|Nama\s+Pengirim|Sumber\s+Dana|From)\s*[:\-]\s*([^\n\r|]{2,60})/i,
+          /(?:menerima\s+uang\s+(?:sebesar\s+[^\s]+\s+)?dari)\s+([^\n\r.,]{2,50})/i,
+        ]
+      : [
+          /(?:Merchant|Nama\s+Merchant|Toko|Penyedia\s+Jasa|Biller)\s*[:\-]\s*([^\n\r|]{2,60})/i,
+          /(?:Penerima|Nama\s+Penerima|Tujuan|Transfer\s+ke|Ke|Tujuan\s+Transaksi|Kepada)\s*[:\-]\s*([^\n\r|]{2,60})/i,
+          /(?:pembayaran\s+(?:QRIS\s+)?(?:ke|di))\s+([^\n\r.,]{2,50})/i,
+          /(?:transaksi\s+di)\s+([^\n\r.,]{2,50})/i,
+        ];
+
+  for (const re of patterns) {
+    const m = body.match(re) || subject.match(re);
+    if (m && m[1]) {
+      const cleaned = m[1]
+        .replace(/^\s*[-–:]\s*/, '')
+        .replace(/\s*\(.*?\)\s*$/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (cleaned.length >= 2 && !/^rp\.?\s*\d/i.test(cleaned)) {
+        return cleaned.slice(0, 64);
+      }
+    }
+  }
+
+  const subjClean = subject
+    .replace(/^(re|fwd):\s*/i, '')
+    .replace(/notifikasi\s+transaksi\s*/i, '')
+    .replace(/livin'?\s*by\s*mandiri\s*[-:]?\s*/i, '')
+    .replace(/bank\s*jago\s*[-:]?\s*/i, '')
+    .trim();
+  return subjClean.slice(0, 64) || (type === 'income' ? 'Dana Masuk' : 'Transaksi');
+}
+
+export function categorizeTransaction(userId, merchant = '', description = '', type = 'expense') {
+  const haystack = `${merchant} ${description}`.toLowerCase();
+
+  if (
+    (haystack.includes('bank jago') || haystack.includes('jago')) &&
+    (haystack.includes('mandiri') || haystack.includes('livin'))
+  ) {
+    return { category_id: 'internal_transfer', allocation_group: 'transfer', type: 'transfer', confidence: 0.92 };
+  }
+
+  const rules = db
+    .prepare('SELECT keyword, category_id, allocation_group FROM merchant_rules WHERE user_id = ?')
+    .all(userId);
+  const cats = db.prepare('SELECT id, type FROM categories WHERE user_id = ?').all(userId);
+  const catTypeMap = new Map(cats.map((c) => [c.id, c.type]));
+
+  let bestMatch = null;
+  for (const rule of rules) {
+    const kw = rule.keyword.toLowerCase();
+    if (!kw || !haystack.includes(kw)) continue;
+    const cType = catTypeMap.get(rule.category_id);
+    if (!cType) continue;
+    if (type === 'income' && cType !== 'income') continue;
+    if (type === 'expense' && cType === 'income') continue;
+    if (!bestMatch || kw.length > bestMatch.keyword.length) {
+      bestMatch = rule;
+    }
+  }
+
+  if (bestMatch) {
+    return {
+      category_id: bestMatch.category_id,
+      allocation_group: bestMatch.allocation_group,
+      type,
+      confidence: 0.95,
+    };
+  }
+
+  if (type === 'income') {
+    return { category_id: 'other_income', allocation_group: 'income', type: 'income', confidence: 0.72 };
+  }
+  return { category_id: 'other_expense', allocation_group: 'wants', type: 'expense', confidence: 0.68 };
+}
+
+async function refineWithGeminiIfConfigured(userId, parsed, email) {
+  const apiKey = getUserSetting(userId, 'gemini_api_key', '') || getAppConfig('gemini_api_key', '');
+  if (!apiKey || parsed.ai_confidence >= 0.88) return parsed;
+
+  try {
+    const categories = db
+      .prepare('SELECT id, name, type, allocation_group FROM categories WHERE user_id = ?')
+      .all(userId);
+    const catList = categories.map((c) => `${c.id} (${c.name}, ${c.type}, ${c.allocation_group})`).join(', ');
+
+    const prompt = `Kamu adalah AI parser transaksi bank Indonesia (Bank Jago & Livin' by Mandiri).
+Ekstrak JSON valid (tanpa markdown) dari email notifikasi bank berikut:
+From: ${email.from}
+Subject: ${email.subject}
+Body:
+${(email.text || '').slice(0, 1500)}
+
+Kategori yang tersedia: ${catList}
+
+Kembalikan JSON dengan key:
+{"type":"expense|income|transfer","amount":number,"merchant":"string","category_id":"string","payment_method":"string","description":"string"}`;
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
+        }),
+      }
+    );
+
+    if (!res.ok) return parsed;
+    const data = await res.json();
+    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawJson) return parsed;
+
+    const ai = JSON.parse(rawJson);
+    const validCat = categories.find((c) => c.id === ai.category_id);
+
+    return {
+      ...parsed,
+      type: ['expense', 'income', 'transfer'].includes(ai.type) ? ai.type : parsed.type,
+      amount: typeof ai.amount === 'number' && ai.amount > 0 ? Math.round(ai.amount) : parsed.amount,
+      merchant: ai.merchant ? String(ai.merchant).slice(0, 64) : parsed.merchant,
+      category_id: validCat ? validCat.id : parsed.category_id,
+      allocation_group: validCat ? validCat.allocation_group : parsed.allocation_group,
+      payment_method: ai.payment_method || parsed.payment_method,
+      description: ai.description || parsed.description,
+      ai_confidence: 0.97,
+    };
+  } catch {
+    return parsed;
+  }
+}
+
+export function buildDedupeHash({ account_id, type, amount, merchant, occurred_at }) {
+  const day = String(occurred_at).slice(0, 13);
+  return crypto
+    .createHash('sha256')
+    .update(`${account_id}|${type}|${Math.round(amount)}|${merchant.toLowerCase().trim()}|${day}`)
+    .digest('hex')
+    .slice(0, 32);
+}
+
+export async function parseBankEmail(userId, email) {
+  const from = email.from || '';
+  const subject = email.subject || '';
+  const text = (email.text || '').replace(/\r\n/g, '\n');
+
+  const bank = detectBankSource(from, subject, text);
+  if (!bank) return null;
+  if (isNonTransactionEmail(subject, text)) return null;
+
+  const amount = extractAmount(text, subject);
+  if (!amount || amount <= 0) return null;
+
+  const rawType = detectTransactionType(subject, text);
+  const merchant = extractMerchant(subject, text, rawType);
+  const paymentMethod = extractPaymentMethod(subject, text);
+  const pocketName = extractPocketName(text);
+  const adminFee = extractAdminFee(text);
+
+  const cat = categorizeTransaction(userId, merchant, `${subject} ${text.slice(0, 300)}`, rawType);
+  const occurredAt = email.date ? new Date(email.date).toISOString() : new Date().toISOString();
+
+  let result = {
+    gmail_message_id: email.messageId || null,
+    account_id: bank.account_id,
+    bank_source: bank.bank_source,
+    type: cat.type,
+    amount,
+    admin_fee: adminFee,
+    merchant,
+    description: `${paymentMethod} via ${bank.bank_source}${pocketName ? ` (${pocketName})` : ''}`,
+    category_id: cat.category_id,
+    allocation_group: cat.allocation_group,
+    payment_method: paymentMethod,
+    pocket_name: pocketName,
+    occurred_at: occurredAt,
+    raw_email_from: from.slice(0, 120),
+    raw_email_subject: subject.slice(0, 180),
+    raw_email_snippet: text.replace(/\s+/g, ' ').trim().slice(0, 360),
+    ai_confidence: cat.confidence,
+    is_manual: 0,
+    is_demo: email.isDemo ? 1 : 0,
+  };
+
+  result = await refineWithGeminiIfConfigured(userId, result, email);
+  result.dedupe_hash = buildDedupeHash(result);
+  return result;
+}
