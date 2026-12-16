@@ -140,6 +140,7 @@ export async function handleGoogleCallback(req) {
     await seedUserWorkspace(userId, profile.name || profile.email.split('@')[0]);
     user = await queryOne('SELECT * FROM users WHERE id = ?', [userId]);
   } else {
+    const nextRefresh = encRefresh || user.google_refresh_token || '';
     await execute(
       `UPDATE users
        SET google_sub = COALESCE(?, google_sub),
@@ -147,17 +148,16 @@ export async function handleGoogleCallback(req) {
            avatar_url = ?,
            is_demo_user = 0,
            google_access_token = ?,
-           google_refresh_token = CASE WHEN ? IS NOT NULL THEN ? ELSE google_refresh_token END,
+           google_refresh_token = ?,
            google_token_expiry = ?,
            last_login_at = ?
        WHERE id = ?`,
       [
-        profile.sub || null,
+        profile.sub || user.google_sub || null,
         profile.name || user.name,
         profile.picture || user.avatar_url,
         encAccess,
-        encRefresh,
-        encRefresh,
+        nextRefresh,
         expiryMs,
         now,
         user.id,
