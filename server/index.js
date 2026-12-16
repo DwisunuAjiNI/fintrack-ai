@@ -1,15 +1,18 @@
 import './env.js';
+import crypto from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getAppUrl } from './env.js';
 import {
   queryOne,
   queryAll,
   execute,
   ensureDatabaseReady,
   getAllUserSettingsPublic,
+  getUserSetting,
   setUserSetting,
   setAppConfig,
   DB_ENGINE,
@@ -25,7 +28,7 @@ import {
 } from './auth.js';
 import { getDashboardData } from './analytics.js';
 import { generateAgentInsights, askFinanceAgent } from './aiAgent.js';
-import { buildDedupeHash, parseBankEmail } from './parser.js';
+import { buildDedupeHash, parseBankEmail, parsePushNotification } from './parser.js';
 import {
   syncGmailForUser,
   syncAllConnectedUsers,
@@ -51,6 +54,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true }));
 
 // Ensure DB schema is ready on every cold start (essential for Vercel Serverless)
 app.use(async (req, res, next) => {
@@ -208,6 +212,151 @@ app.get('/terms', (req, res) => {
 <p><a href="/">← Kembali ke FinTrack AI</a></p>
 </div></body></html>`);
 });
+
+// ============================================================
+// PHONE NOTIFICATION WEBHOOK (MacroDroid / Tasker / iOS Shortcuts)
+// ============================================================
+
+async function getOrCreateWebhookToken(userId) {
+  let token = await getUserSetting(userId, 'webhook_token', '');
+  if (!token) {
+    token = crypto.randomBytes(20).toString('hex');
+    await setUserSetting(userId, 'webhook_token', token);
+  }
+  return token;
+}
+
+app.get('/api/webhook/config', requireAuth, async (req, res) => {
+  try {
+    const token = await getOrCreateWebhookToken(req.user.id);
+    const baseUrl = getAppUrl(req);
+    res.json({
+      webhook_token: token,
+      webhook_url: `${baseUrl}/api/webhook/notify?token=${token}`,
+      macrodroid_body: '{"app":"{not_app_name}","title":"{not_title}","text":"{notification}"}',
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/webhook/regenerate', requireAuth, async (req, res) => {
+  try {
+    const token = crypto.randomBytes(20).toString('hex');
+    await setUserSetting(req.user.id, 'webhook_token', token);
+    const baseUrl = getAppUrl(req);
+    res.json({
+      ok: true,
+      webhook_token: token,
+      webhook_url: `${baseUrl}/api/webhook/notify?token=${token}`,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/webhook/test', requireAuth, async (req, res) => {
+  try {
+    const {
+      app: appName = "Livin' by Mandiri",
+      title = 'Dana Masuk',
+      text = 'Anda menerima dana sebesar Rp 500.000 dari Transfer Masuk Livin ke rekening Anda.',
+    } = req.body || {};
+
+    const parsed = await parsePushNotification(req.user.id, { app: appName, title, text });
+    if (!parsed) {
+      return res.status(400).json({
+        ok: false,
+        message: "Notifikasi tidak dikenali sebagai transaksi Bank Jago atau Livin' by Mandiri (pastikan memuat nama bank & nominal Rp).",
+      });
+    }
+    const inserted = await insertParsedTransaction(req.user.id, parsed);
+    await execute(
+      `INSERT INTO sync_logs (user_id, mode, status, emails_scanned, new_transactions, duplicates_skipped, message, started_at, finished_at)
+       VALUES (?, 'phone_webhook', 'success', 1, ?, ?, ?, ?, ?)`,
+      [
+        req.user.id,
+        inserted.inserted ? 1 : 0,
+        inserted.duplicate ? 1 : 0,
+        `Notifikasi HP (${parsed.bank_source}): ${parsed.merchant} — Rp ${parsed.amount.toLocaleString('id-ID')}`,
+        new Date().toISOString(),
+        new Date().toISOString(),
+      ]
+    );
+    res.json({ ok: true, inserted: inserted.inserted, duplicate: inserted.duplicate || false, transaction: parsed });
+  } catch (err) {
+    res.status(500).json({ ok: false, message: err.message });
+  }
+});
+
+// Public endpoint called by MacroDroid / Tasker on the user's phone (authenticated via per-user secret token)
+async function handlePhoneWebhook(req, res) {
+  try {
+    const token = String(
+      req.query.token || req.headers['x-webhook-token'] || req.body?.token || ''
+    ).trim();
+
+    if (!token) {
+      return res.status(401).json({ ok: false, error: 'Token webhook tidak ditemukan.' });
+    }
+
+    const owner = await queryOne(
+      "SELECT user_id FROM user_settings WHERE key = 'webhook_token' AND value = ?",
+      [token]
+    );
+    if (!owner?.user_id) {
+      return res.status(401).json({ ok: false, error: 'Token webhook tidak valid.' });
+    }
+
+    const userId = Number(owner.user_id);
+    const appName = req.body?.app || req.query.app || '';
+    const title = req.body?.title || req.query.title || '';
+    const text = req.body?.text || req.body?.notification || req.body?.body || req.query.text || '';
+
+    if (!title && !text) {
+      return res.status(400).json({ ok: false, error: 'Isi notifikasi kosong.' });
+    }
+
+    const parsed = await parsePushNotification(userId, { app: appName, title, text });
+    if (!parsed) {
+      return res.json({
+        ok: true,
+        ignored: true,
+        message: 'Notifikasi diabaikan (bukan notifikasi nominal transaksi Bank Jago / Livin).',
+      });
+    }
+
+    const inserted = await insertParsedTransaction(userId, parsed);
+    const now = new Date().toISOString();
+    await execute(
+      `INSERT INTO sync_logs (user_id, mode, status, emails_scanned, new_transactions, duplicates_skipped, message, started_at, finished_at)
+       VALUES (?, 'phone_webhook', 'success', 1, ?, ?, ?, ?, ?)`,
+      [
+        userId,
+        inserted.inserted ? 1 : 0,
+        inserted.duplicate ? 1 : 0,
+        `Notifikasi HP (${parsed.bank_source}): ${parsed.type === 'income' ? '+' : '-'}Rp ${parsed.amount.toLocaleString('id-ID')} · ${parsed.merchant}`,
+        now,
+        now,
+      ]
+    );
+
+    res.json({
+      ok: true,
+      inserted: inserted.inserted,
+      duplicate: inserted.duplicate || false,
+      bank_source: parsed.bank_source,
+      type: parsed.type,
+      amount: parsed.amount,
+      merchant: parsed.merchant,
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+}
+
+app.post('/api/webhook/notify', handlePhoneWebhook);
+app.get('/api/webhook/notify', handlePhoneWebhook);
 
 // ============================================================
 // PROTECTED PER-USER API ROUTES

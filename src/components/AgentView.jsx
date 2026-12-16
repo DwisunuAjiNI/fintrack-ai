@@ -377,6 +377,8 @@ export default function AgentView({
                       )}
                       {log.mode === 'demo_sync'
                         ? 'Simulasi Demo'
+                        : log.mode === 'phone_webhook'
+                        ? 'Notifikasi HP'
                         : log.mode === 'auto_cron'
                         ? 'Auto-Sync'
                         : 'Gmail Sync'}

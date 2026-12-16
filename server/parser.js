@@ -321,3 +321,120 @@ export async function parseBankEmail(userId, email) {
   result.dedupe_hash = buildDedupeHash(result);
   return result;
 }
+
+/**
+ * Parse real-time Android/iOS Push Notifications (e.g. via MacroDroid webhook)
+ * from Livin' by Mandiri & Bank Jago — especially for incoming money that doesn't send email!
+ */
+export async function parsePushNotification(userId, { app = '', title = '', text = '', date = null } = {}) {
+  const appStr = String(app || '').trim();
+  const titleStr = String(title || '').trim();
+  const textStr = String(text || '').trim();
+  const combined = `${appStr} ${titleStr} ${textStr}`.toLowerCase();
+
+  // Detect bank from app package/name or notification text
+  let bank = null;
+  if (
+    combined.includes('jago') ||
+    combined.includes('com.jago') ||
+    combined.includes('kantong')
+  ) {
+    bank = { account_id: 'bank_jago', bank_source: 'Bank Jago' };
+  } else if (
+    combined.includes('livin') ||
+    combined.includes('mandiri') ||
+    combined.includes('bmri')
+  ) {
+    bank = { account_id: 'livin_mandiri', bank_source: "Livin' by Mandiri" };
+  }
+
+  if (!bank) return null;
+  if (isNonTransactionEmail(titleStr, textStr)) return null;
+
+  const amount = extractAmount(textStr, titleStr);
+  if (!amount || amount <= 0) return null;
+
+  // Push notifications for incoming transfers often use short phrases like "menerima Rp", "masuk ke", "+Rp"
+  const pushIncomeHints = [
+    'masuk',
+    'menerima',
+    'diterima',
+    'terima',
+    'kredit',
+    'ditambahkan',
+    'cashback',
+    'refund',
+    'bunga',
+    'gaji',
+    'payroll',
+    '+rp',
+    '+ rp',
+  ];
+  const pushExpenseHints = [
+    'berhasil bayar',
+    'pembayaran',
+    'qris',
+    'debit',
+    'keluar',
+    'berhasil transfer ke',
+    'transfer ke',
+    'top up berhasil',
+    'pembelian',
+    'tarik tunai',
+  ];
+
+  const hasInc = pushIncomeHints.some((k) => combined.includes(k));
+  const hasExp = pushExpenseHints.some((k) => combined.includes(k));
+  const rawType = hasInc && !hasExp ? 'income' : detectTransactionType(titleStr, textStr);
+
+  // Extract sender/merchant from short notification sentence first ("dari X", "ke Y")
+  let merchant = '';
+  const dariMatch = textStr.match(/(?:dari|from)\s+([A-Za-z0-9 .,'&-]{2,45}?)(?:\s+(?:ke|di|sebesar|senilai|pada|via)|[.,\n]|$)/i);
+  const keMatch = textStr.match(/(?:ke|di|to)\s+([A-Za-z0-9 .,'&-]{2,45}?)(?:\s+(?:sebesar|senilai|pada|via)|[.,\n]|$)/i);
+  if (rawType === 'income' && dariMatch?.[1]) {
+    merchant = dariMatch[1].trim();
+  } else if (rawType === 'expense' && keMatch?.[1]) {
+    merchant = keMatch[1].trim();
+  }
+  if (!merchant) {
+    merchant = extractMerchant(titleStr, textStr, rawType);
+  }
+  if (!merchant || /^(livin'?|bank jago|dana masuk|uang masuk!?|notifikasi)$/i.test(merchant)) {
+    merchant = rawType === 'income' ? `Dana Masuk ${bank.bank_source}` : `Transaksi ${bank.bank_source}`;
+  }
+
+  const paymentMethod = extractPaymentMethod(titleStr, textStr) || 'Notifikasi HP';
+  const pocketName = extractPocketName(textStr);
+  const cat = await categorizeTransaction(userId, merchant, `${titleStr} ${textStr}`, rawType);
+  const occurredAt = date ? new Date(date).toISOString() : new Date().toISOString();
+
+  let result = {
+    gmail_message_id: null,
+    account_id: bank.account_id,
+    bank_source: bank.bank_source,
+    type: cat.type,
+    amount,
+    admin_fee: 0,
+    merchant: merchant.slice(0, 64),
+    description: `Auto Notifikasi HP (${bank.bank_source})${pocketName ? ` · ${pocketName}` : ''}`,
+    category_id: cat.category_id,
+    allocation_group: cat.allocation_group,
+    payment_method: paymentMethod === 'Transaksi Bank' ? 'Notifikasi HP' : paymentMethod,
+    pocket_name: pocketName,
+    occurred_at: occurredAt,
+    raw_email_from: `Notifikasi HP (${appStr || bank.bank_source})`.slice(0, 120),
+    raw_email_subject: titleStr.slice(0, 180) || `Notifikasi ${bank.bank_source}`,
+    raw_email_snippet: textStr.replace(/\s+/g, ' ').trim().slice(0, 360),
+    ai_confidence: cat.confidence,
+    is_manual: 0,
+    is_demo: 0,
+  };
+
+  result = await refineWithGeminiIfConfigured(userId, result, {
+    from: result.raw_email_from,
+    subject: result.raw_email_subject,
+    text: textStr,
+  });
+  result.dedupe_hash = buildDedupeHash(result);
+  return result;
+}

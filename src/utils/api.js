@@ -66,4 +66,8 @@ export const api = {
   getSettings: () => request('/api/settings'),
   updateSettings: (payload) =>
     request('/api/settings', { method: 'PATCH', body: JSON.stringify(payload) }),
+
+  getWebhookConfig: () => request('/api/webhook/config'),
+  regenerateWebhookToken: () => request('/api/webhook/regenerate', { method: 'POST' }),
+  testWebhook: (payload) => request('/api/webhook/test', { method: 'POST', body: JSON.stringify(payload) }),
 };

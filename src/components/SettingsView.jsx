@@ -14,6 +14,10 @@ import {
   Sliders,
   LogOut,
   Smartphone,
+  BellRing,
+  Copy,
+  Check,
+  RotateCcw,
 } from 'lucide-react';
 import { api } from '../utils/api.js';
 
@@ -57,6 +61,13 @@ export default function SettingsView({
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [demoCount, setDemoCount] = useState(0);
+  const [webhookCfg, setWebhookCfg] = useState({ webhook_url: '', macrodroid_body: '' });
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copiedBody, setCopiedBody] = useState(false);
+  const [testingWebhook, setTestingWebhook] = useState(false);
+  const [sampleNotifText, setSampleNotifText] = useState(
+    'Anda menerima dana sebesar Rp 500.000 dari Budi Santoso ke rekening Mandiri Anda.'
+  );
 
   useEffect(() => {
     if (!settings) return;
@@ -80,7 +91,42 @@ export default function SettingsView({
 
   useEffect(() => {
     api.getSyncLogs().then((r) => setDemoCount(r.demo_count || 0)).catch(() => {});
+    api.getWebhookConfig().then((r) => setWebhookCfg(r)).catch(() => {});
   }, []);
+
+  function copyText(text, setter) {
+    navigator.clipboard?.writeText(text || '');
+    setter(true);
+    setTimeout(() => setter(false), 1800);
+  }
+
+  async function handleRegenerateWebhook() {
+    const res = await api.regenerateWebhookToken();
+    setWebhookCfg((prev) => ({ ...prev, webhook_url: res.webhook_url }));
+    onToast('Token Webhook diperbarui! Update URL baru ini di MacroDroid HP kamu.', 'info');
+  }
+
+  async function handleTestWebhook() {
+    setTestingWebhook(true);
+    try {
+      const res = await api.testWebhook({
+        app: "Livin' by Mandiri",
+        title: 'Dana Masuk',
+        text: sampleNotifText,
+      });
+      onDataChanged();
+      onToast(
+        res.duplicate
+          ? 'Notifikasi ini sudah tercatat (duplikat dihindari).'
+          : `Berhasil! Terdeteksi ${res.transaction.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} Rp ${res.transaction.amount.toLocaleString('id-ID')} (${res.transaction.bank_source})`,
+        'success'
+      );
+    } catch (err) {
+      onToast(err.message, 'error');
+    } finally {
+      setTestingWebhook(false);
+    }
+  }
 
   async function handleTestGmail() {
     if (!gmailEmail || !gmailPassword || gmailPassword.includes('••••')) {
@@ -382,6 +428,137 @@ export default function SettingsView({
               <option value="180">Pindai 180 hari</option>
               <option value="365">Pindai 1 tahun</option>
             </select>
+          </div>
+        </div>
+      </div>
+
+      {/* 1.5. Real-Time Phone Notification Webhook (MacroDroid Android) */}
+      <div className="ios-card p-5 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-sm">
+              <BellRing size={19} />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-[16px] font-bold tracking-tight">Auto-Tangkap Notifikasi HP (MacroDroid)</h3>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  Real-Time Uang Masuk
+                </span>
+              </div>
+              <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
+                Otomatis catat uang masuk Livin&apos; &amp; Bank Jago dari Push Notification HP dalam 1 detik (meski tidak ada email!)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Personal Webhook URL */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label className="text-[12px] font-semibold" style={{ color: 'var(--ios-text-secondary)' }}>
+              URL Webhook Pribadi Kamu (Rahasia)
+            </label>
+            <button
+              type="button"
+              onClick={handleRegenerateWebhook}
+              className="text-[11px] font-semibold text-neutral-500 hover:text-blue-500 flex items-center gap-1"
+            >
+              <RotateCcw size={11} /> Reset Token
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <code
+              className="flex-1 px-3 py-2.5 rounded-xl text-[11px] font-mono truncate border select-all"
+              style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
+            >
+              {webhookCfg.webhook_url || 'Memuat URL Webhook...'}
+            </code>
+            <button
+              type="button"
+              onClick={() => copyText(webhookCfg.webhook_url, setCopiedUrl)}
+              className="px-3.5 py-2.5 rounded-xl text-[12px] font-semibold bg-[#007AFF] text-white flex items-center gap-1.5 shrink-0 ios-press"
+            >
+              {copiedUrl ? <Check size={14} /> : <Copy size={14} />}
+              {copiedUrl ? 'Disalin' : 'Salin URL'}
+            </button>
+          </div>
+        </div>
+
+        {/* MacroDroid JSON Body */}
+        <div className="space-y-1.5">
+          <label className="block text-[12px] font-semibold" style={{ color: 'var(--ios-text-secondary)' }}>
+            HTTP Content Body (untuk MacroDroid)
+          </label>
+          <div className="flex items-center gap-2">
+            <code
+              className="flex-1 px-3 py-2.5 rounded-xl text-[11px] font-mono truncate border select-all"
+              style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
+            >
+              {webhookCfg.macrodroid_body || '{"app":"{not_app_name}","title":"{not_title}","text":"{notification}"}'}
+            </code>
+            <button
+              type="button"
+              onClick={() => copyText(webhookCfg.macrodroid_body, setCopiedBody)}
+              className="px-3.5 py-2.5 rounded-xl text-[12px] font-semibold border flex items-center gap-1.5 shrink-0 ios-press"
+              style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
+            >
+              {copiedBody ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
+              {copiedBody ? 'Disalin' : 'Salin JSON'}
+            </button>
+          </div>
+        </div>
+
+        {/* 4-Step Android MacroDroid Guide */}
+        <div
+          className="p-4 rounded-2xl border text-[12px] space-y-2 leading-relaxed"
+          style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
+        >
+          <div className="font-bold text-emerald-600 dark:text-emerald-400">
+            Panduan Setup 2 Menit di Android (Gratis pakai MacroDroid):
+          </div>
+          <ol className="list-decimal list-inside space-y-1.5" style={{ color: 'var(--ios-text-secondary)' }}>
+            <li>
+              Install aplikasi gratis <strong>MacroDroid</strong> dari Google Play Store, lalu buat <strong>+ Add Macro</strong>.
+            </li>
+            <li>
+              Di bagian <strong>Triggers (Merah)</strong> → <strong>Device Events → Notification → Notification Received</strong> → pilih{' '}
+              <strong>Select Application(s)</strong> → centang <strong>Livin&apos; by Mandiri</strong> dan <strong>Jago</strong>.
+            </li>
+            <li>
+              Di bagian <strong>Actions (Biru)</strong> → <strong>Web Interactions → HTTP Request</strong>:
+              <ul className="list-disc list-inside ml-4 mt-1 space-y-0.5">
+                <li>Request Method: <strong>POST</strong></li>
+                <li>URL: tempel <strong>URL Webhook Pribadi</strong> di atas</li>
+                <li>Content Body → Content Type: <strong>application/json</strong>, Text: tempel <strong>HTTP Content Body</strong> di atas</li>
+              </ul>
+            </li>
+            <li>
+              Beri nama macro <strong>FinTrack Auto-Capture</strong> → klik <strong>Save</strong>. Selesai! Setiap ada notifikasi uang masuk di HP, otomatis langsung tercatat di FinTrack AI!
+            </li>
+          </ol>
+        </div>
+
+        {/* Quick Simulator Tester */}
+        <div className="space-y-2">
+          <label className="block text-[12px] font-semibold" style={{ color: 'var(--ios-text-secondary)' }}>
+            Coba Tes Parser Notifikasi HP:
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={sampleNotifText}
+              onChange={(e) => setSampleNotifText(e.target.value)}
+              className="flex-1 px-3.5 py-2 rounded-xl text-[12px] ios-input"
+            />
+            <button
+              type="button"
+              onClick={handleTestWebhook}
+              disabled={testingWebhook}
+              className="px-4 py-2 rounded-xl text-[12px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 ios-press"
+            >
+              {testingWebhook ? 'Mengetes...' : 'Tes Masuk ke Dashboard'}
+            </button>
           </div>
         </div>
       </div>
