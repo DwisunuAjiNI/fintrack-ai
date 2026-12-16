@@ -271,7 +271,7 @@ export async function syncUserGmailViaOAuth(userId, insertParsedTransaction, mod
 
   try {
     const token = await getValidUserAccessToken(userId);
-    const query = `(from:jago.com OR from:bankmandiri.co.id OR subject:"Bank Jago" OR subject:"Livin") newer_than:${daysBack}d`;
+    const query = `(from:jago.com OR from:bankmandiri.co.id OR from:mandiri OR subject:"Bank Jago" OR subject:"Livin" OR subject:"Mandiri") newer_than:${daysBack}d`;
 
     const messageIds = [];
     let pageToken = '';

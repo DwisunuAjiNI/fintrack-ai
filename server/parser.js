@@ -72,25 +72,59 @@ function isNonTransactionEmail(subject = '', body = '') {
 }
 
 function detectTransactionType(subject = '', body = '') {
+  const subj = subject.toLowerCase();
   const combined = `${subject}\n${body}`.toLowerCase();
-  const incomeSignals = [
-    'uang masuk', 'dana masuk', 'transfer masuk', 'kamu baru saja menerima uang',
-    'anda menerima uang', 'berhasil diterima', 'transaksi kredit', 'kredit sebesar',
-    'penambahan saldo', 'terima transfer', 'received money', 'incoming transfer',
-    'bunga kantong', 'bunga tabungan', 'cashback masuk', 'refund berhasil', 'gaji masuk', 'payroll',
-  ];
-  const expenseSignals = [
-    'pembayaran berhasil', 'pembayaran qris', 'transaksi qris', 'transfer berhasil',
-    'transfer keluar', 'uang keluar', 'dana keluar', 'transaksi debit', 'debit sebesar',
-    'pembelian berhasil', 'top up berhasil', 'top-up berhasil', 'tarik tunai', 'bayar tagihan',
-    'kartu debit', 'auto debit', 'kamu baru saja bayar', 'kamu baru saja transfer',
-    'transaksi anda berhasil', 'payment successful',
+
+  // Strong incoming signals that unambiguously mean money came IN, even if the email also says "Transaksi Anda Berhasil"
+  const strongIncomeSignals = [
+    'uang masuk',
+    'dana masuk',
+    'transfer masuk',
+    'dana telah masuk',
+    'uang telah masuk',
+    'masuk ke rekening',
+    'diterima di rekening',
+    'kamu baru saja menerima uang',
+    'anda baru saja menerima',
+    'anda menerima uang',
+    'anda menerima dana',
+    'telah menerima dana',
+    'telah menerima transfer',
+    'telah menerima uang',
+    'menerima transfer',
+    'penerimaan dana',
+    'penerimaan transfer',
+    'berhasil diterima',
+    'transfer diterima',
+    'transaksi kredit',
+    'kredit sebesar',
+    'kredit ke rekening',
+    'penambahan saldo',
+    'terima transfer',
+    'received money',
+    'incoming transfer',
+    'bunga kantong',
+    'bunga tabungan',
+    'cashback masuk',
+    'refund berhasil',
+    'gaji masuk',
+    'payroll',
+    'setoran tunai',
   ];
 
-  const hasIncome = incomeSignals.some((k) => combined.includes(k));
-  const hasExpense = expenseSignals.some((k) => combined.includes(k));
-  if (hasIncome && !hasExpense) return 'income';
-  if (hasIncome && (subject.toLowerCase().includes('terima') || subject.toLowerCase().includes('masuk') || subject.toLowerCase().includes('kredit'))) {
+  const expenseSignals = [
+    'pembayaran berhasil', 'pembayaran qris', 'transaksi qris', 'transfer keluar',
+    'uang keluar', 'dana keluar', 'transaksi debit', 'debit sebesar',
+    'pembelian berhasil', 'top up berhasil', 'top-up berhasil', 'tarik tunai', 'bayar tagihan',
+    'kartu debit', 'auto debit', 'kamu baru saja bayar', 'kamu baru saja transfer',
+    'payment successful',
+  ];
+
+  const hasStrongIncome = strongIncomeSignals.some((k) => combined.includes(k));
+  const hasExplicitExpense = expenseSignals.some((k) => combined.includes(k));
+
+  if (hasStrongIncome && !hasExplicitExpense) return 'income';
+  if (hasStrongIncome && (subj.includes('terima') || subj.includes('masuk') || subj.includes('kredit') || !subj.includes('bayar'))) {
     return 'income';
   }
   return 'expense';
