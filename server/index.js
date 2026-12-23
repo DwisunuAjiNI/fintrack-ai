@@ -150,9 +150,36 @@ app.get('/api/auth/google/start', async (req, res) => {
 
 app.get('/api/auth/google/callback', async (req, res) => {
   try {
-    const user = await handleGoogleCallback(req);
+    const { user, platform } = await handleGoogleCallback(req);
     const session = await createSession(user.id);
+    if (platform === 'android') {
+      const webhookToken = await getOrCreateWebhookToken(user.id);
+      const deepLink = `fintrack://auth?session=${encodeURIComponent(session.token)}&webhook_token=${encodeURIComponent(webhookToken)}`;
+      return res.type('html').send(`<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kembali ke FinTrack AI...</title>
+<meta http-equiv="refresh" content="0;url=${deepLink}">
+<style>body{font-family:-apple-system,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#f2f2f7;margin:0;padding:24px;text-align:center}.btn{display:inline-block;margin-top:16px;padding:14px 24px;background:#007aff;color:#fff;text-decoration:none;border-radius:16px;font-weight:700}</style>
+</head><body><div><h2>Login Berhasil!</h2><p>Membuka kembali aplikasi FinTrack AI...</p><a class="btn" href="${deepLink}">Buka FinTrack AI</a></div>
+<script>window.location.href=${JSON.stringify(deepLink)};</script></body></html>`);
+    }
     setSessionCookie(res, req, session.token);
+    res.redirect('/?google_auth=success');
+  } catch (err) {
+    res.redirect(`/?auth_error=${encodeURIComponent(err.message)}`);
+  }
+});
+
+// Exchanges the deep-linked session token inside the Android WebView to set the HttpOnly cookie
+app.get('/api/auth/android-session', async (req, res) => {
+  try {
+    const token = String(req.query.session || '').trim();
+    if (!token) return res.redirect('/?auth_error=Token+sesi+tidak+ditemukan');
+    const row = await queryOne('SELECT token, expires_at FROM sessions WHERE token = ?', [token]);
+    if (!row || new Date(row.expires_at).getTime() < Date.now()) {
+      return res.redirect('/?auth_error=Sesi+login+sudah+kedaluwarsa');
+    }
+    setSessionCookie(res, req, row.token);
     res.redirect('/?google_auth=success');
   } catch (err) {
     res.redirect(`/?auth_error=${encodeURIComponent(err.message)}`);

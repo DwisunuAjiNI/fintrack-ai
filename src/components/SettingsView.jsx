@@ -432,7 +432,7 @@ export default function SettingsView({
         </div>
       </div>
 
-      {/* 1.5. Real-Time Phone Notification Webhook (MacroDroid Android) */}
+      {/* 1.5. Real-Time Phone Notification Auto-Capture (Native Android APK or MacroDroid) */}
       <div className="ios-card p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -441,17 +441,73 @@ export default function SettingsView({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-[16px] font-bold tracking-tight">Auto-Tangkap Notifikasi HP (MacroDroid)</h3>
+                <h3 className="text-[16px] font-bold tracking-tight">
+                  {typeof window !== 'undefined' && window.FinTrackAndroid
+                    ? 'Pembaca Notifikasi Bank (Bawaan Android)'
+                    : 'Auto-Baca Notifikasi HP (Livin\' & Bank Jago)'}
+                </h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
                   Real-Time Uang Masuk
                 </span>
               </div>
               <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                Otomatis catat uang masuk Livin&apos; &amp; Bank Jago dari Push Notification HP dalam 1 detik (meski tidak ada email!)
+                Otomatis catat uang masuk &amp; keluar Livin&apos; &amp; Bank Jago dalam 1 detik — tanpa aplikasi third-party!
               </p>
             </div>
           </div>
         </div>
+
+        {typeof window !== 'undefined' && window.FinTrackAndroid ? (
+          <div
+            className="p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{
+              backgroundColor: window.FinTrackAndroid.isNotificationPermissionGranted?.()
+                ? 'rgba(52, 199, 89, 0.08)'
+                : 'rgba(255, 149, 0, 0.08)',
+              borderColor: window.FinTrackAndroid.isNotificationPermissionGranted?.()
+                ? 'rgba(52, 199, 89, 0.28)'
+                : 'rgba(255, 149, 0, 0.28)',
+            }}
+          >
+            <div>
+              <div className="text-[14px] font-bold">
+                {window.FinTrackAndroid.isNotificationPermissionGranted?.()
+                  ? '✅ Izin Notifikasi Aktif — Siap Mencatat Otomatis!'
+                  : '⚠️ Izin Akses Notifikasi Belum Aktif'}
+              </div>
+              <p className="text-[12px] mt-0.5" style={{ color: 'var(--ios-text-secondary)' }}>
+                FinTrack AI hanya membaca notifikasi dari Livin&apos; by Mandiri &amp; Bank Jago (tidak membaca chat/WA).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.FinTrackAndroid.openNotificationSettings?.()}
+              className="px-4 py-2.5 rounded-xl text-[12px] font-bold text-white bg-[#007AFF] hover:bg-[#0066D6] shrink-0 ios-press"
+            >
+              Atur Izin Notifikasi
+            </button>
+          </div>
+        ) : (
+          <div
+            className="p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ backgroundColor: 'rgba(52, 199, 89, 0.07)', borderColor: 'rgba(52, 199, 89, 0.25)' }}
+          >
+            <div>
+              <div className="text-[13px] font-bold">Pakai APK Android FinTrack AI (Tanpa Third-Party!)</div>
+              <p className="text-[12px] mt-0.5" style={{ color: 'var(--ios-text-secondary)' }}>
+                Download langsung APK FinTrack AI — sudah punya pembaca notifikasi bawaan, tinggal login Google &amp; izinkan notifikasi 1x.
+              </p>
+            </div>
+            <a
+              href="https://github.com/DwisunuAjiNI/fintrack-ai/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+              className="px-4 py-2.5 rounded-xl text-[12px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 shrink-0 text-center ios-press"
+            >
+              Download APK ↗
+            </a>
+          </div>
+        )}
 
         {/* Personal Webhook URL */}
         <div className="space-y-1.5">

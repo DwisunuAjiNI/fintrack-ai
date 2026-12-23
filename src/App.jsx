@@ -61,6 +61,8 @@ export default function App() {
   const [installModalOpen, setInstallModalOpen] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
   const [isInstalledPwa, setIsInstalledPwa] = useState(false);
+  const [isAndroidNative, setIsAndroidNative] = useState(false);
+  const [androidNotifEnabled, setAndroidNotifEnabled] = useState(true);
 
   // Toast
   const [toast, setToast] = useState(null);
@@ -78,18 +80,39 @@ export default function App() {
     localStorage.setItem('fintrack_theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
-  // Capture browser PWA install event
+  // Capture browser PWA install event + detect native FinTrack Android APK bridge
   useEffect(() => {
+    const hasNative = Boolean(window.FinTrackAndroid);
+    setIsAndroidNative(hasNative);
     const standalone =
-      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      hasNative ||
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
     setIsInstalledPwa(standalone);
+
+    const refreshAndroidPerm = () => {
+      if (window.FinTrackAndroid?.isNotificationPermissionGranted) {
+        try {
+          setAndroidNotifEnabled(Boolean(window.FinTrackAndroid.isNotificationPermissionGranted()));
+        } catch {
+          // ignore
+        }
+      }
+    };
+    refreshAndroidPerm();
+    window.addEventListener('focus', refreshAndroidPerm);
+    document.addEventListener('visibilitychange', refreshAndroidPerm);
 
     const onBeforeInstall = (e) => {
       e.preventDefault();
       setDeferredInstallPrompt(e);
     };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('focus', refreshAndroidPerm);
+      document.removeEventListener('visibilitychange', refreshAndroidPerm);
+    };
   }, []);
 
   async function triggerNativeInstall() {
@@ -181,6 +204,17 @@ export default function App() {
   useEffect(() => {
     if (!authState.authenticated) return;
     loadMetadata().catch((e) => showToast(e.message, 'error'));
+    // Automatically sync per-user webhook token into the native Android APK NotificationListenerService
+    if (window.FinTrackAndroid?.syncWebhookToken) {
+      api
+        .getWebhookConfig()
+        .then((cfg) => {
+          if (cfg?.webhook_token) {
+            window.FinTrackAndroid.syncWebhookToken(cfg.webhook_token);
+          }
+        })
+        .catch(() => {});
+    }
   }, [authState.authenticated, loadMetadata, showToast]);
 
   useEffect(() => {
@@ -429,6 +463,27 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        {/* Native Android Notification Permission Prompt Banner */}
+        {isAndroidNative && !androidNotifEnabled && (
+          <div className="px-4 sm:px-7 pt-4 max-w-[1380px] w-full mx-auto">
+            <div
+              className="px-4 py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2.5 text-[12px]"
+              style={{ backgroundColor: 'rgba(52, 199, 89, 0.1)', borderColor: 'rgba(52, 199, 89, 0.3)' }}
+            >
+              <span>
+                <strong>Aktifkan Pembaca Notifikasi Bank</strong> agar uang masuk &amp; keluar <strong>Livin&apos;</strong> &amp;{' '}
+                <strong>Bank Jago</strong> tercatat 100% otomatis real-time!
+              </span>
+              <button
+                onClick={() => window.FinTrackAndroid?.openNotificationSettings?.()}
+                className="px-3.5 py-1.5 rounded-full bg-[#34C759] text-white font-bold text-[11px] ios-press"
+              >
+                Aktifkan Sekarang
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Demo Mode Upgrade Banner */}
         {user?.is_demo_user && (

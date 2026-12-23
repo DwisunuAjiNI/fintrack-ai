@@ -56,7 +56,8 @@ export async function buildGoogleAuthUrl(req) {
   }
 
   const redirectUri = getGoogleRedirectUri(req);
-  const state = signOAuthState({ redirectUri, ts: Date.now(), nonce: crypto.randomBytes(8).toString('hex') });
+  const platform = req.query?.platform === 'android' ? 'android' : 'web';
+  const state = signOAuthState({ redirectUri, platform, ts: Date.now(), nonce: crypto.randomBytes(8).toString('hex') });
 
   const params = new URLSearchParams({
     client_id: clientId,
@@ -166,7 +167,7 @@ export async function handleGoogleCallback(req) {
     user = await queryOne('SELECT * FROM users WHERE id = ?', [user.id]);
   }
 
-  return user;
+  return { user, platform: verified.platform || 'web' };
 }
 
 export async function isUserGoogleConnected(userId) {

@@ -34,9 +34,18 @@ export default function InstallModal({ open, deferredPrompt, onInstallPrompt, on
             onClick={onInstallPrompt}
             className="w-full py-3 rounded-2xl text-[15px] font-bold text-white bg-[#007AFF] hover:bg-[#0066D6] flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 ios-press"
           >
-            <Download size={18} /> Download &amp; Install Sekarang
+            <Download size={18} /> Install Web App Sekarang
           </button>
         )}
+
+        <a
+          href="https://github.com/DwisunuAjiNI/fintrack-ai/releases/latest"
+          target="_blank"
+          rel="noreferrer"
+          className="w-full py-3 rounded-2xl text-[14px] font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 ios-press"
+        >
+          <Smartphone size={17} /> Download APK Android (Auto-Baca Notifikasi)
+        </a>
 
         <div className="space-y-3 text-[13px]">
           <div
