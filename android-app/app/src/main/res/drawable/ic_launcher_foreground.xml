@@ -4,25 +4,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Wallet card -->
+    <!-- Top-right horizontal bar -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.96"
-        android:pathData="M30,40 h48 a8,8 0 0 1 8,8 v26 a8,8 0 0 1 -8,8 h-48 a8,8 0 0 1 -8,-8 v-26 a8,8 0 0 1 8,-8 z" />
-    <!-- Top flap -->
+        android:fillColor="#1CD678"
+        android:pathData="M49,25 H79 V40 H49 Z" />
+    <!-- Middle-left square block -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.55"
-        android:pathData="M35,33 h38 a5,5 0 0 1 5,5 v4 h-48 v-4 a5,5 0 0 1 5,-5 z" />
-    <!-- AI Sparkle -->
+        android:fillColor="#1CD678"
+        android:pathData="M31,40 H49 V55 H31 Z" />
+    <!-- Sweeping bottom arch -->
     <path
-        android:fillColor="#007AFF"
-        android:pathData="M69,51 L71.5,57.5 L78,60 L71.5,62.5 L69,69 L66.5,62.5 L60,60 L66.5,57.5 Z" />
-    <!-- Accent dots -->
-    <path
-        android:fillColor="#34C759"
-        android:pathData="M36,64 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
-    <path
-        android:fillColor="#F59E0B"
-        android:pathData="M46,64 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+        android:fillColor="#1CD678"
+        android:pathData="M31,83 A48,32 0 0,1 79,51 L79,66 A31,17 0 0,0 48,83 Z" />
 </vector>

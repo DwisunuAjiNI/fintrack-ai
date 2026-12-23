@@ -1,6 +1,6 @@
 <resources>
     <style name="Theme.FinTrackAI" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <item name="android:statusBarColor">#007AFF</item>
+        <item name="android:statusBarColor">#163919</item>
         <item name="android:navigationBarColor">#F2F2F7</item>
     </style>
 </resources>

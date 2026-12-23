@@ -1,13 +1,13 @@
 {
   "name": "FinTrack AI — Smart Finance Agent",
   "short_name": "FinTrack AI",
-  "description": "AI Finance Agent otomatis dari Gmail untuk Bank Jago & Livin' by Mandiri dengan desain iOS.",
+  "description": "AI Finance Agent otomatis untuk Bank Jago, Livin', BCA, BNI & BSI dengan desain iOS.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F2F2F7",
-  "theme_color": "#007AFF",
+  "background_color": "#0F2612",
+  "theme_color": "#173B1A",
   "categories": ["finance", "productivity"],
   "icons": [
     {
