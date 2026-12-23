@@ -195,8 +195,7 @@ export default function App() {
       if (authError) {
         showToast(authError, 'error');
       } else if (googleSuccess && me?.authenticated) {
-        showToast(`Selamat datang, ${me.user.name}! Memindai transaksi Bank Jago & Livin' dari Gmail...`, 'success');
-        handleSyncGmail();
+        showToast(`Selamat datang, ${me.user.name}! FinTrack AI siap melacak keuanganmu.`, 'success');
       }
     });
   }, []);

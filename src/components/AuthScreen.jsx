@@ -115,10 +115,10 @@ export default function AuthScreen({
             <Sparkles size={12} /> AI Finance Agent · Bank Jago &amp; Livin&apos;
           </div>
           <h1 className="text-[30px] sm:text-[34px] font-extrabold tracking-tight leading-[1.12]">
-            Keuanganmu tercatat otomatis dari Gmail.
+            Keuanganmu tercatat otomatis real-time.
           </h1>
           <p className="text-[14px] leading-relaxed" style={{ color: 'var(--ios-text-secondary)' }}>
-            Pantau pengeluaran &amp; pemasukan harian, mingguan, hingga bulanan lengkap dengan alokasi dana dan asisten AI pribadi.
+            Pantau pemasukan &amp; pengeluaran Bank Jago dan Livin&apos; harian, mingguan, hingga bulanan lengkap dengan alokasi dana dan AI Agent pribadi.
           </p>
         </div>
 
@@ -148,7 +148,7 @@ export default function AuthScreen({
           <div className="pt-3 border-t grid grid-cols-3 gap-2 text-center" style={{ borderColor: 'var(--ios-separator)' }}>
             <div className="space-y-1">
               <MailCheck size={16} className="mx-auto text-blue-500" />
-              <div className="text-[11px] font-semibold">Auto Gmail</div>
+              <div className="text-[11px] font-semibold">Auto Real-Time</div>
             </div>
             <div className="space-y-1">
               <PieChart size={16} className="mx-auto text-purple-500" />
