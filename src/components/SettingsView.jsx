@@ -565,6 +565,28 @@ export default function SettingsView({
           </div>
         </div>
 
+        {/* iPhone / iOS Guide (Safari App + Apple Shortcuts + AI Chat) */}
+        <div
+          className="p-4 rounded-2xl border text-[12px] space-y-2 leading-relaxed"
+          style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
+        >
+          <div className="font-bold text-blue-500">
+            Pengguna iPhone (iOS) — Tanpa Aplikasi Tambahan:
+          </div>
+          <ul className="list-disc list-inside space-y-1" style={{ color: 'var(--ios-text-secondary)' }}>
+            <li>
+              <strong>Install di iPhone:</strong> Buka <strong>fintrack-ai-self.vercel.app</strong> di <strong>Safari</strong> → Share (↑) → <strong>Add to Home Screen</strong>.
+            </li>
+            <li>
+              <strong>Catat 2 Detik via Chat AI:</strong> Cukup ketik santai di tab <strong>AI Agent</strong>, misal:{' '}
+              <code>masuk 5jt bca gaji</code> atau <code>beli kopi 38rb bsi</code> — otomatis tersimpan ke dashboard!
+            </li>
+            <li>
+              <strong>Apple Shortcuts (Bawaan iOS):</strong> Buat Shortcut dengan action <em>Get Contents of URL (POST JSON)</em> ke <strong>URL Webhook Pribadi</strong> di atas untuk kirim teks/notifikasi transaksi dalam 1 ketukan.
+            </li>
+          </ul>
+        </div>
+
         {/* 4-Step Android MacroDroid Guide */}
         <div
           className="p-4 rounded-2xl border text-[12px] space-y-2 leading-relaxed"

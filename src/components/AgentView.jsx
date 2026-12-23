@@ -84,6 +84,9 @@ export default function AgentView({
     try {
       const res = await api.sendChat(q);
       setMessages((prev) => [...prev, { id: `ai-${Date.now()}`, role: 'assistant', content: res.reply }]);
+      if (res.created_transaction) {
+        onDataChanged();
+      }
     } catch (err) {
       onToast(err.message, 'error');
     } finally {

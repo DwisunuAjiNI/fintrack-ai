@@ -301,11 +301,18 @@ export default function DashboardView({
             </button>
           )}
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {accounts.map((acc) => {
             const isSelected = selectedAccount === acc.id;
-            const isJago = acc.id === 'bank_jago';
-            const isLivin = acc.id === 'livin_mandiri';
+            const bankStyles = {
+              bank_jago: { grad: 'linear-gradient(135deg, #F59E0B, #D97706)', code: 'JG' },
+              livin_mandiri: { grad: 'linear-gradient(135deg, #003D79, #0066CC)', code: 'LV' },
+              bca: { grad: 'linear-gradient(135deg, #00529C, #0077D4)', code: 'BCA' },
+              bni: { grad: 'linear-gradient(135deg, #F15A23, #FF7B3A)', code: 'BNI' },
+              bsi: { grad: 'linear-gradient(135deg, #00A39D, #00C4B4)', code: 'BSI' },
+              cash_other: { grad: 'linear-gradient(135deg, #34C759, #10B981)', code: 'RP' },
+            };
+            const st = bankStyles[acc.id] || bankStyles.cash_other;
             return (
               <button
                 key={acc.id}
@@ -317,16 +324,10 @@ export default function DashboardView({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div
-                      className="w-10 h-10 rounded-[13px] flex items-center justify-center font-extrabold text-[15px] text-white shadow-sm"
-                      style={{
-                        background: isJago
-                          ? 'linear-gradient(135deg, #F59E0B, #D97706)'
-                          : isLivin
-                          ? 'linear-gradient(135deg, #003D79, #0066CC)'
-                          : 'linear-gradient(135deg, #34C759, #10B981)',
-                      }}
+                      className="w-10 h-10 rounded-[13px] flex items-center justify-center font-extrabold text-[12px] text-white shadow-sm"
+                      style={{ background: st.grad }}
                     >
-                      {isJago ? 'JG' : isLivin ? 'LV' : 'RP'}
+                      {st.code}
                     </div>
                     <div>
                       <div className="text-[14px] font-bold tracking-tight">{acc.name}</div>

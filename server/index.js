@@ -11,6 +11,7 @@ import {
   queryAll,
   execute,
   ensureDatabaseReady,
+  ensureDefaultBanksForUser,
   getAllUserSettingsPublic,
   getUserSetting,
   setUserSetting,
@@ -344,6 +345,7 @@ async function handlePhoneWebhook(req, res) {
       return res.status(400).json({ ok: false, error: 'Isi notifikasi kosong.' });
     }
 
+    await ensureDefaultBanksForUser(userId);
     const parsed = await parsePushNotification(userId, { app: appName, title, text });
     if (!parsed) {
       return res.json({
@@ -611,6 +613,7 @@ app.delete('/api/transactions/:id', requireAuth, async (req, res) => {
 });
 
 app.get('/api/accounts', requireAuth, async (req, res) => {
+  await ensureDefaultBanksForUser(req.user.id);
   const rows = await queryAll('SELECT * FROM accounts WHERE user_id = ? ORDER BY id', [req.user.id]);
   res.json({ accounts: rows.map((r) => ({ ...r, initial_balance: Number(r.initial_balance || 0) })) });
 });

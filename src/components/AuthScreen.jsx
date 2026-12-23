@@ -112,13 +112,13 @@ export default function AuthScreen({
             className="w-20 h-20 rounded-[22px] mx-auto shadow-xl shadow-blue-500/20"
           />
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400">
-            <Sparkles size={12} /> AI Finance Agent · Bank Jago &amp; Livin&apos;
+            <Sparkles size={12} /> AI Finance Agent · Jago, Livin&apos;, BCA, BNI &amp; BSI
           </div>
           <h1 className="text-[30px] sm:text-[34px] font-extrabold tracking-tight leading-[1.12]">
             Keuanganmu tercatat otomatis real-time.
           </h1>
           <p className="text-[14px] leading-relaxed" style={{ color: 'var(--ios-text-secondary)' }}>
-            Pantau pemasukan &amp; pengeluaran Bank Jago dan Livin&apos; harian, mingguan, hingga bulanan lengkap dengan alokasi dana dan AI Agent pribadi.
+            Pantau pemasukan &amp; pengeluaran Bank Jago, Livin&apos;, BCA, BNI, dan BSI secara harian, mingguan, hingga bulanan di Android, iPhone, &amp; Laptop.
           </p>
         </div>
 

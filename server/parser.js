@@ -50,12 +50,22 @@ function extractAdminFee(text) {
 }
 
 function detectBankSource(from = '', subject = '', body = '') {
+  const f = from.toLowerCase();
   const haystack = `${from} ${subject} ${body}`.toLowerCase();
-  if (from.toLowerCase().includes('jago.com') || haystack.includes('bank jago') || haystack.includes('kantong jago') || haystack.includes('jago.com')) {
+  if (f.includes('jago.com') || haystack.includes('bank jago') || haystack.includes('kantong jago') || haystack.includes('jago.com')) {
     return { account_id: 'bank_jago', bank_source: 'Bank Jago' };
   }
-  if (from.toLowerCase().includes('bankmandiri.co.id') || haystack.includes("livin'") || haystack.includes('livin by mandiri') || haystack.includes('bank mandiri') || haystack.includes('mandiri')) {
+  if (f.includes('bankmandiri.co.id') || haystack.includes("livin'") || haystack.includes('livin by mandiri') || haystack.includes('bank mandiri') || haystack.includes('mandiri')) {
     return { account_id: 'livin_mandiri', bank_source: "Livin' by Mandiri" };
+  }
+  if (f.includes('bca.co.id') || haystack.includes('mybca') || haystack.includes('bca mobile') || haystack.includes('m-bca') || haystack.includes('klikbca') || haystack.includes('bank bca') || haystack.includes('tahapan bca')) {
+    return { account_id: 'bca', bank_source: 'BCA' };
+  }
+  if (f.includes('bni.co.id') || haystack.includes('wondr') || haystack.includes('bni mobile') || haystack.includes('bank bni') || haystack.includes('taplus bni') || /\bbni\b/.test(haystack)) {
+    return { account_id: 'bni', bank_source: 'BNI' };
+  }
+  if (f.includes('bankbsi.co.id') || haystack.includes('byond') || haystack.includes('bsi mobile') || haystack.includes('bank syariah indonesia') || /\bbsi\b/.test(haystack)) {
+    return { account_id: 'bsi', bank_source: 'BSI' };
   }
   return null;
 }
@@ -332,20 +342,18 @@ export async function parsePushNotification(userId, { app = '', title = '', text
   const textStr = String(text || '').trim();
   const combined = `${appStr} ${titleStr} ${textStr}`.toLowerCase();
 
-  // Detect bank from app package/name or notification text
+  // Detect bank from app package/name or notification text (Jago, Livin', BCA, BNI, BSI)
   let bank = null;
-  if (
-    combined.includes('jago') ||
-    combined.includes('com.jago') ||
-    combined.includes('kantong')
-  ) {
+  if (combined.includes('jago') || combined.includes('com.jago') || combined.includes('kantong')) {
     bank = { account_id: 'bank_jago', bank_source: 'Bank Jago' };
-  } else if (
-    combined.includes('livin') ||
-    combined.includes('mandiri') ||
-    combined.includes('bmri')
-  ) {
+  } else if (combined.includes('livin') || combined.includes('mandiri') || combined.includes('bmri')) {
     bank = { account_id: 'livin_mandiri', bank_source: "Livin' by Mandiri" };
+  } else if (combined.includes('mybca') || combined.includes('m-bca') || combined.includes('com.bca') || /\bbca\b/.test(combined)) {
+    bank = { account_id: 'bca', bank_source: 'BCA' };
+  } else if (combined.includes('wondr') || combined.includes('bni') || combined.includes('com.bni')) {
+    bank = { account_id: 'bni', bank_source: 'BNI' };
+  } else if (combined.includes('byond') || combined.includes('bankbsi') || combined.includes('syariah indonesia') || /\bbsi\b/.test(combined) || combined.includes('com.bsm')) {
+    bank = { account_id: 'bsi', bank_source: 'BSI' };
   }
 
   if (!bank) return null;

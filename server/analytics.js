@@ -1,4 +1,4 @@
-import { queryOne, queryAll, getUserSetting } from './db.js';
+import { queryOne, queryAll, getUserSetting, ensureDefaultBanksForUser } from './db.js';
 
 export function getPeriodBounds(period = 'month', anchorDateStr = null) {
   const anchor = anchorDateStr ? new Date(`${anchorDateStr}T12:00:00`) : new Date();
@@ -38,6 +38,7 @@ export function getPeriodBounds(period = 'month', anchorDateStr = null) {
 }
 
 export async function getDashboardData(userId, { period = 'month', date = null, accountId = 'all' } = {}) {
+  await ensureDefaultBanksForUser(userId);
   const bounds = getPeriodBounds(period, date);
   const accFilter = accountId && accountId !== 'all' ? ' AND t.account_id = ?' : '';
   const baseParams =

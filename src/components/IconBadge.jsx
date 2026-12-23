@@ -71,22 +71,55 @@ export function CategoryIconBadge({ icon, color = '#007AFF', size = 'md' }) {
 }
 
 export function BankBadge({ bankSource, size = 'sm' }) {
-  const isJago = String(bankSource || '').toLowerCase().includes('jago');
-  const isLivin = String(bankSource || '').toLowerCase().includes('livin') || String(bankSource || '').toLowerCase().includes('mandiri');
+  const s = String(bankSource || '').toLowerCase();
+  const isJago = s.includes('jago');
+  const isLivin = s.includes('livin') || s.includes('mandiri');
+  const isBca = s.includes('bca');
+  const isBni = s.includes('bni') || s.includes('wondr');
+  const isBsi = s.includes('bsi') || s.includes('byond');
 
   const styles = isJago
     ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25'
     : isLivin
-    ? 'bg-blue-600/12 text-blue-700 dark:text-blue-300 border-blue-500/25'
+    ? 'bg-blue-700/12 text-blue-800 dark:text-blue-300 border-blue-600/25'
+    : isBca
+    ? 'bg-sky-600/12 text-sky-700 dark:text-sky-300 border-sky-500/25'
+    : isBni
+    ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300 border-orange-500/25'
+    : isBsi
+    ? 'bg-teal-500/12 text-teal-700 dark:text-teal-300 border-teal-500/25'
     : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25';
 
-  const dot = isJago ? 'bg-amber-500' : isLivin ? 'bg-blue-600' : 'bg-emerald-500';
+  const dot = isJago
+    ? 'bg-amber-500'
+    : isLivin
+    ? 'bg-blue-700'
+    : isBca
+    ? 'bg-sky-600'
+    : isBni
+    ? 'bg-orange-500'
+    : isBsi
+    ? 'bg-teal-500'
+    : 'bg-emerald-500';
+
+  const label = isJago
+    ? 'Bank Jago'
+    : isLivin
+    ? "Livin'"
+    : isBca
+    ? 'BCA'
+    : isBni
+    ? 'BNI'
+    : isBsi
+    ? 'BSI'
+    : bankSource || 'Manual';
+
   const pad = size === 'xs' ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]';
 
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full border font-semibold tracking-tight ${styles} ${pad}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      {isJago ? 'Bank Jago' : isLivin ? "Livin'" : bankSource || 'Manual'}
+      {label}
     </span>
   );
 }

@@ -259,21 +259,29 @@ export async function initDatabase() {
   `);
 }
 
-export async function seedUserWorkspace(userId, displayName = 'Kamu') {
-  const now = new Date().toISOString();
-  const defaultAccounts = [
-    ['bank_jago', 'Bank Jago', 'jago', 'Kantong Utama', 0, '#F59E0B', '#FEF3C7'],
-    ['livin_mandiri', "Livin' by Mandiri", 'livin', 'Tabungan Mandiri', 0, '#003D79', '#DBEAFE'],
-    ['cash_other', 'Tunai / Lainnya', 'cash', 'Dompet Tunai', 0, '#34C759', '#DCFCE7'],
-  ];
+export const DEFAULT_BANK_ACCOUNTS = [
+  ['bank_jago', 'Bank Jago', 'jago', 'Kantong Utama', 0, '#F59E0B', '#FEF3C7'],
+  ['livin_mandiri', "Livin' by Mandiri", 'livin', 'Tabungan Mandiri', 0, '#003D79', '#DBEAFE'],
+  ['bca', 'BCA', 'bca', 'Tahapan BCA / myBCA', 0, '#00529C', '#DBEAFE'],
+  ['bni', 'BNI', 'bni', 'wondr by BNI / Taplus', 0, '#F15A23', '#FFEDD5'],
+  ['bsi', 'BSI', 'bsi', 'BYOND by BSI', 0, '#00A39D', '#CCFBF1'],
+  ['cash_other', 'Tunai / Lainnya', 'cash', 'Dompet Tunai', 0, '#34C759', '#DCFCE7'],
+];
 
-  for (const a of defaultAccounts) {
+export async function ensureDefaultBanksForUser(userId) {
+  const now = new Date().toISOString();
+  for (const a of DEFAULT_BANK_ACCOUNTS) {
     await execute(
       `INSERT INTO accounts (user_id, id, name, bank_code, account_number_hint, initial_balance, color, accent_bg, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
       [userId, ...a, now]
     );
   }
+}
+
+export async function seedUserWorkspace(userId, displayName = 'Kamu') {
+  const now = new Date().toISOString();
+  await ensureDefaultBanksForUser(userId);
 
   const defaultCategories = [
     ['food', 'Makanan & Minuman', 'expense', 'needs', 'Utensils', '#FF9500', 2500000, 1],

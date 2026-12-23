@@ -1,8 +1,105 @@
-import { queryAll, execute, getUserSetting, getAppConfig } from './db.js';
+import { queryAll, execute, getUserSetting, getAppConfig, ensureDefaultBanksForUser } from './db.js';
 import { getDashboardData } from './analytics.js';
+import { categorizeTransaction, buildDedupeHash } from './parser.js';
+import { insertParsedTransaction } from './gmailSync.js';
 
 function rp(amount) {
   return `Rp ${Math.round(Number(amount || 0)).toLocaleString('id-ID')}`;
+}
+
+/**
+ * Detect & save quick natural-language transaction logging from AI Chat
+ * e.g. "masuk 5jt bca gaji", "beli kopi 38rb bni", "keluar 120k bsi bensin"
+ */
+async function tryQuickChatLog(userId, text) {
+  const q = text.trim();
+  const lower = q.toLowerCase();
+
+  // Must NOT be a question
+  if (lower.includes('?') || /^(berapa|kenapa|gimana|bagaimana|bandingkan|ringkasan|alokasi|apa|siapa)/i.test(lower)) {
+    return null;
+  }
+
+  // Must start with or contain an action verb for logging
+  const isIncomeVerb = /\b(masuk|dapet|dapat|terima|gaji masuk|pemasukan|income|transfer masuk)\b/i.test(lower);
+  const isExpenseVerb = /\b(keluar|beli|bayar|jajan|pengeluaran|transfer keluar|top\s?up|catat)\b/i.test(lower);
+  if (!isIncomeVerb && !isExpenseVerb) return null;
+
+  // Parse shorthand Indonesian amount: "5jt", "1.5jt", "250rb", "45k", "Rp 50.000", "50000"
+  const amtMatch = lower.match(/(?:rp\.?\s*)?(\d+(?:[.,]\d+)?)\s*(jt|juta|rb|ribu|k)?\b/i);
+  if (!amtMatch) return null;
+
+  let rawNum = amtMatch[1];
+  const unit = (amtMatch[2] || '').toLowerCase();
+  let amount = 0;
+  if (unit === 'jt' || unit === 'juta') {
+    amount = Math.round(parseFloat(rawNum.replace(',', '.')) * 1_000_000);
+  } else if (unit === 'rb' || unit === 'ribu' || unit === 'k') {
+    amount = Math.round(parseFloat(rawNum.replace(',', '.')) * 1_000);
+  } else {
+    amount = Math.round(parseFloat(rawNum.replace(/\./g, '').replace(',', '.')));
+  }
+  if (!Number.isFinite(amount) || amount < 100) return null;
+
+  const type = isIncomeVerb && !/\b(beli|bayar|jajan|keluar)\b/i.test(lower) ? 'income' : 'expense';
+
+  // Detect bank mentioned
+  let account_id = 'cash_other';
+  let bank_source = 'Tunai / Lainnya';
+  if (/\bjago\b/i.test(lower)) {
+    account_id = 'bank_jago';
+    bank_source = 'Bank Jago';
+  } else if (/\b(livin|mandiri)\b/i.test(lower)) {
+    account_id = 'livin_mandiri';
+    bank_source = "Livin' by Mandiri";
+  } else if (/\b(bca|mybca)\b/i.test(lower)) {
+    account_id = 'bca';
+    bank_source = 'BCA';
+  } else if (/\b(bni|wondr)\b/i.test(lower)) {
+    account_id = 'bni';
+    bank_source = 'BNI';
+  } else if (/\b(bsi|byond)\b/i.test(lower)) {
+    account_id = 'bsi';
+    bank_source = 'BSI';
+  }
+
+  // Clean merchant/description from remaining words
+  const cleaned = q
+    .replace(amtMatch[0], ' ')
+    .replace(/\b(baru|barusan|tadi|catat|catet|masuk|keluar|beli|bayar|jajan|dapet|dapat|terima|di|ke|dari|pakai|pake|via|bank|jago|livin'?|mandiri|bca|mybca|bni|wondr|bsi|byond|tunai|cash|rp\.?)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const merchant = cleaned.length >= 2 ? cleaned.slice(0, 64) : type === 'income' ? `Pemasukan ${bank_source}` : `Pengeluaran ${bank_source}`;
+
+  await ensureDefaultBanksForUser(userId);
+  const cat = await categorizeTransaction(userId, merchant, q, type);
+  const now = new Date().toISOString();
+
+  await insertParsedTransaction(userId, {
+    gmail_message_id: null,
+    dedupe_hash: `${buildDedupeHash({ account_id, type, amount, merchant, occurred_at: now })}-${Date.now()}`,
+    account_id,
+    bank_source,
+    type: cat.type,
+    amount,
+    admin_fee: 0,
+    merchant,
+    description: `Dicatat cepat via AI Chat: "${q.slice(0, 120)}"`,
+    category_id: cat.category_id,
+    allocation_group: cat.allocation_group,
+    payment_method: 'AI Chat',
+    pocket_name: '',
+    occurred_at: now,
+    raw_email_from: '',
+    raw_email_subject: '',
+    raw_email_snippet: '',
+    ai_confidence: 1.0,
+    is_manual: 1,
+    is_demo: 0,
+  });
+
+  return `✅ **Berhasil dicatat!**\n• **${type === 'income' ? 'Pemasukan' : 'Pengeluaran'}:** ${rp(amount)}\n• **Keterangan:** ${merchant}\n• **Rekening:** ${bank_source}\n\nDashboard & alokasi kamu sudah otomatis diperbarui!`;
 }
 
 export async function generateAgentInsights(userId, period = 'month', date = null) {
@@ -96,6 +193,18 @@ export async function askFinanceAgent(userId, userMessage) {
     text,
     now,
   ]);
+
+  // Check if user wants to quick-log a transaction via natural language chat
+  const quickReply = await tryQuickChatLog(userId, text);
+  if (quickReply) {
+    await execute('INSERT INTO ai_chat_history (user_id, role, content, created_at) VALUES (?, ?, ?, ?)', [
+      userId,
+      'assistant',
+      quickReply,
+      new Date().toISOString(),
+    ]);
+    return { reply: quickReply, created_transaction: true };
+  }
 
   const [monthData, weekData, dayData] = await Promise.all([
     getDashboardData(userId, { period: 'month' }),
