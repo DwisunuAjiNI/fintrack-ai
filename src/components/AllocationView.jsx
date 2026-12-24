@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { ChevronLeft, ChevronRight, Pencil, Check, PieChart as PieIcon, Sparkles } from 'lucide-react';
 import { CategoryIconBadge } from './IconBadge.jsx';
+import PeriodSegmentedControl from './PeriodSegmentedControl.jsx';
 import { formatRp, formatCompactRp } from '../utils/format.js';
 
 const PERIODS = [
@@ -41,21 +42,13 @@ export default function AllocationView({
 
   return (
     <div className="space-y-5 animate-ios-in">
-      {/* Header Controls (Liquid Glass Pill Bar) */}
+      {/* Header Controls (Smooth Sliding Liquid Glass Pill Bar) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="ios-segmented inline-grid grid-cols-4 gap-1 w-full sm:w-[350px]">
-          {PERIODS.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => onPeriodChange(p.id)}
-              className={`py-2 px-3 rounded-full text-[12.5px] font-semibold transition-all ${
-                period === p.id ? 'ios-segmented-active' : 'opacity-65 hover:opacity-100'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        <PeriodSegmentedControl
+          value={period}
+          onChange={onPeriodChange}
+          className="w-full sm:w-[360px]"
+        />
 
         <div className="liquid-btn-glass flex items-center justify-between sm:justify-end gap-1 px-2 py-1 rounded-full">
           <button

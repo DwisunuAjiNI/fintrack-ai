@@ -345,10 +345,10 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row relative">
       <div className="liquid-ambient" />
-      {/* Desktop / iPadOS Translucent Left Sidebar */}
+      {/* Desktop Floating Apple Liquid Glass Sidebar (Image 8 Control Center layout) */}
       <aside
-        className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 border-r ios-glass z-30"
-        style={{ borderColor: 'var(--ios-separator)' }}
+        className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:top-4 lg:bottom-4 lg:left-4 rounded-[30px] border ios-glass z-30 overflow-hidden"
+        style={{ borderColor: 'var(--ios-border)' }}
       >
         <div className="p-5 flex items-center gap-3">
           <img src="/icon.svg" alt="FinTrack AI" className="w-10 h-10 rounded-[12px] shadow-sm" />
@@ -437,12 +437,12 @@ export default function App() {
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen pb-24 lg:pb-10">
-        {/* Sticky Translucent iOS Top Bar */}
+      {/* Main Content Area (Floating layout with sidebar offset) */}
+      <div className="flex-1 lg:pl-[284px] flex flex-col min-h-screen pb-24 lg:pb-10">
+        {/* Floating Translucent Liquid Glass Top Bar (Image 8) */}
         <header
-          className="sticky top-0 z-20 px-4 sm:px-7 py-3.5 border-b ios-glass flex items-center justify-between"
-          style={{ borderColor: 'var(--ios-separator)' }}
+          className="sticky top-3 z-20 mx-3 sm:mx-6 mt-3 px-4 sm:px-6 py-3 rounded-full border ios-glass flex items-center justify-between"
+          style={{ borderColor: 'var(--ios-border)' }}
         >
           <div className="flex items-center gap-2.5">
             <img src="/icon.svg" alt="FinTrack AI" className="lg:hidden w-8 h-8 rounded-[9px]" />

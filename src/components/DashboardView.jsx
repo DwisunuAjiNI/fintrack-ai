@@ -28,6 +28,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { CategoryIconBadge, BankBadge } from './IconBadge.jsx';
+import PeriodSegmentedControl from './PeriodSegmentedControl.jsx';
 import { formatRp, formatCompactRp, formatShortDate, formatTime } from '../utils/format.js';
 
 const PERIODS = [
@@ -92,44 +93,33 @@ export default function DashboardView({
     <div className="space-y-5 animate-ios-in">
       {/* Top Action & Timeframe Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* iOS Segmented Control for Harian / Mingguan / Bulanan / Tahunan */}
-        <div className="ios-segmented inline-grid grid-cols-4 gap-1 w-full lg:w-[370px]">
-          {PERIODS.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => onPeriodChange(p.id)}
-              className={`py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-all ${
-                period === p.id ? 'ios-segmented-active text-[var(--ios-text)]' : 'opacity-65 hover:opacity-100'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        {/* Smooth Sliding Liquid Glass Segmented Control (Video reference) */}
+        <PeriodSegmentedControl
+          value={period}
+          onChange={onPeriodChange}
+          className="w-full lg:w-[370px]"
+        />
 
         {/* Date Navigator + Sync + Add */}
         <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2">
-          <div
-            className="flex items-center gap-1 px-1.5 py-1 rounded-2xl border"
-            style={{ backgroundColor: 'var(--ios-card)', borderColor: 'var(--ios-border)' }}
-          >
+          <div className="liquid-btn-glass flex items-center gap-1 px-2 py-1 rounded-full">
             <button
               onClick={() => onShiftDate(-1)}
-              className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 ios-press"
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/20 ios-press"
               title="Periode sebelumnya"
             >
               <ChevronLeft size={16} />
             </button>
             <button
               onClick={onResetToday}
-              className="px-2.5 text-[13px] font-semibold tracking-tight whitespace-nowrap hover:text-blue-500 transition-colors"
+              className="px-2.5 text-[13px] font-bold tracking-tight whitespace-nowrap hover:text-[#7C5CFA] transition-colors"
               title="Kembali ke hari ini"
             >
               {dashboard.period.label}
             </button>
             <button
               onClick={() => onShiftDate(1)}
-              className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 ios-press"
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/20 ios-press"
               title="Periode berikutnya"
             >
               <ChevronRight size={16} />
@@ -140,16 +130,15 @@ export default function DashboardView({
             <button
               onClick={gmailConfigured ? onSyncGmail : () => onNavigate('settings')}
               disabled={syncing}
-              className="px-3.5 py-2.5 rounded-2xl text-[13px] font-semibold flex items-center gap-2 border ios-press"
-              style={{ backgroundColor: 'var(--ios-card)', borderColor: 'var(--ios-border)' }}
+              className="px-4 py-2.5 rounded-full text-[13px] font-semibold flex items-center gap-2 liquid-btn-glass ios-press"
             >
-              <RefreshCw size={14} className={syncing ? 'animate-spin text-blue-500' : 'text-blue-500'} />
+              <RefreshCw size={14} className={syncing ? 'animate-spin text-[#7C5CFA]' : 'text-[#7C5CFA]'} />
               <span>{syncing ? 'Sync...' : gmailConfigured ? 'Sync Gmail' : 'Hubungkan Gmail'}</span>
             </button>
 
             <button
               onClick={onOpenNewTx}
-              className="px-3.5 py-2.5 rounded-2xl text-[13px] font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] flex items-center gap-1.5 shadow-md shadow-blue-500/20 ios-press"
+              className="px-4 py-2.5 rounded-full text-[13px] font-bold liquid-btn-primary flex items-center gap-1.5 ios-press"
             >
               <Plus size={15} strokeWidth={2.5} />
               <span>Catat</span>
