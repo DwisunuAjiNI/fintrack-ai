@@ -4,12 +4,12 @@ import 'package:google_fonts/google_fonts.dart';
 class AppColors {
   AppColors._();
 
-  // Brand Royal Blue Palette (from reference video)
-  static const Color primaryBlue = Color(0xFF1F2EE8);
-  static const Color primaryBlueDark = Color(0xFF121DA8);
-  static const Color primaryBlueLight = Color(0xFF4757FF);
-  static const Color deepNavy = Color(0xFF05081D);
-  static const Color midNavy = Color(0xFF0B1340);
+  // Apple Liquid Glass Palette (Images 5-7: #A88DFC Lavender + #FFFFFF + #1C1C1C)
+  static const Color primaryBlue = Color(0xFFA88DFC);
+  static const Color primaryBlueDark = Color(0xFF7C5CFA);
+  static const Color primaryBlueLight = Color(0xFFC4B0FF);
+  static const Color deepNavy = Color(0xFF0E0E12);
+  static const Color midNavy = Color(0xFF1C1C24);
 
   // Light Neutrals
   static const Color background = Color(0xFFFFFFFF);
@@ -40,17 +40,17 @@ class AppColors {
   static const List<Color> bsiGradient = [Color(0xFF00A39D), Color(0xFF00C4B4)];
   static const List<Color> cashGradient = [Color(0xFF16A34A), Color(0xFF10B981)];
 
-  // Header Gradient matching the video's deep navy -> electric blue aura
+  // Header Gradient matching Apple Liquid Glass Obsidian -> Lavender aura (Images 5-7)
   static const LinearGradient homeHeaderGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [
-      Color(0xFF040718),
-      Color(0xFF0C1547),
-      Color(0xFF1F2EE8),
-      Color(0xFF3A4CFF),
+      Color(0xFF0E0E12),
+      Color(0xFF1E1930),
+      Color(0xFF5D48B8),
+      Color(0xFFA88DFC),
     ],
-    stops: [0.0, 0.34, 0.78, 1.0],
+    stops: [0.0, 0.36, 0.78, 1.0],
   );
 }
 

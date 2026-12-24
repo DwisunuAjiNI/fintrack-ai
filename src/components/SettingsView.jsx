@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ShieldCheck,
   Sparkles,
-  Wallet,
   Moon,
   Sun,
   Trash2,
@@ -36,7 +35,6 @@ export default function SettingsView({
   user,
   googleOAuthReady,
   settings,
-  accounts = [],
   darkMode,
   onToggleDarkMode,
   onSettingsSaved,
@@ -46,7 +44,7 @@ export default function SettingsView({
   onOpenInstall,
   onToast,
 }) {
-  const [authTab, setAuthTab] = useState('google'); // 'google' | 'imap'
+  const [authTab, setAuthTab] = useState('google');
   const [gmailEmail, setGmailEmail] = useState('');
   const [gmailPassword, setGmailPassword] = useState('');
   const [geminiKey, setGeminiKey] = useState('');
@@ -57,17 +55,11 @@ export default function SettingsView({
   const [wantsPct, setWantsPct] = useState('30');
   const [savingsPct, setSavingsPct] = useState('20');
   const [userName, setUserName] = useState('Kamu');
-  const [balances, setBalances] = useState({});
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [demoCount, setDemoCount] = useState(0);
-  const [webhookCfg, setWebhookCfg] = useState({ webhook_url: '', macrodroid_body: '' });
+  const [webhookCfg, setWebhookCfg] = useState({ webhook_url: '' });
   const [copiedUrl, setCopiedUrl] = useState(false);
-  const [copiedBody, setCopiedBody] = useState(false);
-  const [testingWebhook, setTestingWebhook] = useState(false);
-  const [sampleNotifText, setSampleNotifText] = useState(
-    'Anda menerima dana sebesar Rp 500.000 dari Budi Santoso ke rekening Mandiri Anda.'
-  );
 
   useEffect(() => {
     if (!settings) return;
@@ -84,48 +76,20 @@ export default function SettingsView({
   }, [settings, user]);
 
   useEffect(() => {
-    const map = {};
-    for (const a of accounts) map[a.id] = String(Math.round(a.initial_balance || 0));
-    setBalances(map);
-  }, [accounts]);
-
-  useEffect(() => {
     api.getSyncLogs().then((r) => setDemoCount(r.demo_count || 0)).catch(() => {});
     api.getWebhookConfig().then((r) => setWebhookCfg(r)).catch(() => {});
   }, []);
 
-  function copyText(text, setter) {
-    navigator.clipboard?.writeText(text || '');
-    setter(true);
-    setTimeout(() => setter(false), 1800);
+  function copyUrl() {
+    navigator.clipboard?.writeText(webhookCfg.webhook_url || '');
+    setCopiedUrl(true);
+    setTimeout(() => setCopiedUrl(false), 1800);
   }
 
   async function handleRegenerateWebhook() {
     const res = await api.regenerateWebhookToken();
     setWebhookCfg((prev) => ({ ...prev, webhook_url: res.webhook_url }));
-    onToast('Token Webhook diperbarui! Update URL baru ini di MacroDroid HP kamu.', 'info');
-  }
-
-  async function handleTestWebhook() {
-    setTestingWebhook(true);
-    try {
-      const res = await api.testWebhook({
-        app: "Livin' by Mandiri",
-        title: 'Dana Masuk',
-        text: sampleNotifText,
-      });
-      onDataChanged();
-      onToast(
-        res.duplicate
-          ? 'Notifikasi ini sudah tercatat (duplikat dihindari).'
-          : `Berhasil! Terdeteksi ${res.transaction.type === 'income' ? 'Pemasukan' : 'Pengeluaran'} Rp ${res.transaction.amount.toLocaleString('id-ID')} (${res.transaction.bank_source})`,
-        'success'
-      );
-    } catch (err) {
-      onToast(err.message, 'error');
-    } finally {
-      setTestingWebhook(false);
-    }
+    onToast('Token Webhook berhasil diperbarui.', 'info');
   }
 
   async function handleTestGmail() {
@@ -160,15 +124,8 @@ export default function SettingsView({
         user_name: userName.trim() || 'Kamu',
       });
 
-      for (const a of accounts) {
-        const val = Number(String(balances[a.id] || '0').replace(/[^0-9-]/g, '')) || 0;
-        if (val !== Math.round(a.initial_balance || 0)) {
-          await api.updateAccount(a.id, { initial_balance: val });
-        }
-      }
-
       await onSettingsSaved();
-      onToast('Pengaturan berhasil disimpan ke akun kamu!', 'success');
+      onToast('Pengaturan berhasil disimpan!', 'success');
       if (andSync) await onSyncGmail();
     } catch (err) {
       onToast(err.message, 'error');
@@ -185,14 +142,14 @@ export default function SettingsView({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5 animate-ios-in pb-6">
-      {/* 0. User Account & App Install Card */}
+    <div className="max-w-3xl mx-auto space-y-4 animate-ios-in pb-8">
+      {/* 1. User Account Card */}
       <div className="ios-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           {user?.avatar_url ? (
-            <img src={user.avatar_url} alt={user.name} className="w-12 h-12 rounded-full border object-cover" />
+            <img src={user.avatar_url} alt={user.name} className="w-12 h-12 rounded-full border border-white/20 object-cover" />
           ) : (
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#007AFF] to-[#5856D6] text-white font-bold text-lg flex items-center justify-center">
+            <div className="w-12 h-12 rounded-full liquid-btn-primary text-white font-bold text-lg flex items-center justify-center">
               {(user?.name || 'K').slice(0, 1).toUpperCase()}
             </div>
           )}
@@ -200,7 +157,7 @@ export default function SettingsView({
             <div className="text-[16px] font-bold tracking-tight flex items-center gap-2">
               {user?.name || 'Pengguna'}
               {user?.is_demo_user && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
                   Mode Demo
                 </span>
               )}
@@ -215,30 +172,30 @@ export default function SettingsView({
           <button
             type="button"
             onClick={onOpenInstall}
-            className="px-3.5 py-2 rounded-xl text-[12px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center gap-1.5 ios-press"
+            className="px-4 py-2 rounded-full text-[12px] font-semibold liquid-btn-glass flex items-center gap-1.5 ios-press"
           >
-            <Smartphone size={14} /> Install di HP / Laptop
+            <Smartphone size={14} className="text-[#A88DFC]" /> Install Aplikasi
           </button>
           <button
             type="button"
             onClick={onLogout}
-            className="px-3.5 py-2 rounded-xl text-[12px] font-semibold text-red-500 bg-red-500/10 hover:bg-red-500/15 flex items-center gap-1.5 ios-press"
+            className="px-4 py-2 rounded-full text-[12px] font-semibold text-red-400 bg-red-500/12 hover:bg-red-500/20 flex items-center gap-1.5 ios-press"
           >
             <LogOut size={14} /> Keluar
           </button>
         </div>
       </div>
 
-      {/* 1. Gmail Auto-Tracking Connection */}
+      {/* 2. Gmail Auto-Tracking */}
       <div className="ios-card p-5 space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#007AFF] to-[#5856D6] text-white flex items-center justify-center shadow-sm">
+          <div className="w-10 h-10 rounded-2xl liquid-btn-primary text-white flex items-center justify-center">
             <Mail size={19} />
           </div>
           <div>
-            <h3 className="text-[16px] font-bold tracking-tight">Auto-Tracking Gmail (Bank Jago &amp; Livin&apos;)</h3>
+            <h3 className="text-[16px] font-bold tracking-tight">Auto-Tracking Gmail</h3>
             <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-              Akses Read-Only (hanya baca notifikasi bank) · Terenkripsi AES-256 per akun
+              Akses Read-Only notifikasi bank · Terenkripsi AES-256
             </p>
           </div>
         </div>
@@ -247,7 +204,7 @@ export default function SettingsView({
           <button
             type="button"
             onClick={() => setAuthTab('google')}
-            className={`py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-all flex items-center justify-center gap-2 ${
+            className={`py-2 px-3 rounded-full text-[13px] font-semibold transition-all flex items-center justify-center gap-2 ${
               authTab === 'google' ? 'ios-segmented-active' : 'opacity-65 hover:opacity-100'
             }`}
           >
@@ -257,27 +214,24 @@ export default function SettingsView({
           <button
             type="button"
             onClick={() => setAuthTab('imap')}
-            className={`py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-all ${
+            className={`py-2 px-3 rounded-full text-[13px] font-semibold transition-all ${
               authTab === 'imap' ? 'ios-segmented-active' : 'opacity-65 hover:opacity-100'
             }`}
           >
-            App Password (Alternatif)
+            App Password
           </button>
         </div>
 
         {authTab === 'google' ? (
           user?.google_connected ? (
-            <div
-              className="p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              style={{ backgroundColor: 'rgba(52, 199, 89, 0.08)', borderColor: 'rgba(52, 199, 89, 0.28)' }}
-            >
+            <div className="tx-pill-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-white dark:bg-neutral-800 flex items-center justify-center shadow-sm">
+                <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center shadow-sm">
                   <GoogleLogo />
                 </div>
                 <div>
-                  <div className="flex items-center gap-1.5 text-[14px] font-bold text-[#1E8E3E] dark:text-[#30D158]">
-                    <CheckCircle2 size={15} /> Gmail Terhubung Otomatis
+                  <div className="flex items-center gap-1.5 text-[14px] font-bold text-[#34D399]">
+                    <CheckCircle2 size={15} /> Gmail Terhubung
                   </div>
                   <div className="text-[12px]" style={{ color: 'var(--ios-text-secondary)' }}>
                     {user.email}
@@ -288,7 +242,7 @@ export default function SettingsView({
                 <button
                   type="button"
                   onClick={onSyncGmail}
-                  className="px-4 py-2 rounded-xl text-[12px] font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] flex items-center gap-1.5 ios-press"
+                  className="px-4 py-2 rounded-full text-[12px] font-bold liquid-btn-primary flex items-center gap-1.5 ios-press"
                 >
                   <RefreshCw size={13} /> Sync Sekarang
                 </button>
@@ -299,31 +253,27 @@ export default function SettingsView({
                     await onSettingsSaved();
                     onToast('Akses Gmail Google diputuskan.', 'info');
                   }}
-                  className="px-3 py-2 rounded-xl text-[12px] font-semibold text-red-500 bg-red-500/10 hover:bg-red-500/15 ios-press"
+                  className="px-3.5 py-2 rounded-full text-[12px] font-semibold text-red-400 bg-red-500/12 ios-press"
                 >
                   Putuskan
                 </button>
               </div>
             </div>
           ) : (
-            <div
-              className="p-4 rounded-2xl border space-y-3"
-              style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
-            >
+            <div className="tx-pill-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p className="text-[13px]" style={{ color: 'var(--ios-text-secondary)' }}>
-                Hubungkan akun Google kamu dalam 1 klik agar FinTrack AI langsung melacak transaksi{' '}
-                <strong>Bank Jago</strong> &amp; <strong>Livin&apos; by Mandiri</strong> dari Gmail-mu.
+                Hubungkan Google dalam 1 klik untuk auto-track transaksi bank dari Gmail.
               </p>
               <button
                 type="button"
                 onClick={() => {
                   if (!googleOAuthReady) {
-                    onToast('Google OAuth belum diaktifkan oleh pemilik server (lihat DEPLOY.md).', 'error');
+                    onToast('Google OAuth belum diaktifkan di server.', 'error');
                     return;
                   }
                   window.location.href = '/api/auth/google/start';
                 }}
-                className="px-5 py-3 rounded-2xl text-[14px] font-bold border shadow-sm hover:shadow-md flex items-center gap-3 ios-press bg-white text-[#1C1C1E] border-neutral-200 dark:bg-[#2C2C2E] dark:text-white dark:border-white/15"
+                className="px-5 py-2.5 rounded-full text-[13px] font-bold bg-white text-[#141418] flex items-center gap-2.5 shrink-0 ios-press shadow-md"
               >
                 <GoogleLogo />
                 <span>Sign in with Google</span>
@@ -333,47 +283,36 @@ export default function SettingsView({
         ) : (
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[12px] font-semibold mb-1" style={{ color: 'var(--ios-text-secondary)' }}>
-                  Alamat Gmail
-                </label>
-                <input
-                  type="email"
-                  value={gmailEmail}
-                  onChange={(e) => setGmailEmail(e.target.value)}
-                  placeholder="nama.kamu@gmail.com"
-                  className="w-full px-3.5 py-2.5 rounded-2xl text-[14px] ios-input"
-                />
-              </div>
-              <div>
-                <label className="block text-[12px] font-semibold mb-1" style={{ color: 'var(--ios-text-secondary)' }}>
-                  Google App Password (16 huruf)
-                </label>
-                <input
-                  type="password"
-                  value={gmailPassword}
-                  onChange={(e) => setGmailPassword(e.target.value)}
-                  placeholder="abcd efgh ijkl mnop"
-                  className="w-full px-3.5 py-2.5 rounded-2xl text-[14px] ios-input"
-                />
-              </div>
+              <input
+                type="email"
+                value={gmailEmail}
+                onChange={(e) => setGmailEmail(e.target.value)}
+                placeholder="nama.kamu@gmail.com"
+                className="w-full px-4 py-2.5 rounded-2xl text-[14px] ios-input"
+              />
+              <input
+                type="password"
+                value={gmailPassword}
+                onChange={(e) => setGmailPassword(e.target.value)}
+                placeholder="Google App Password (16 huruf)"
+                className="w-full px-4 py-2.5 rounded-2xl text-[14px] ios-input"
+              />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleTestGmail}
                 disabled={testing}
-                className="px-4 py-2 rounded-xl text-[12px] font-semibold border flex items-center gap-1.5 ios-press"
-                style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
+                className="px-4 py-2 rounded-full text-[12px] font-semibold liquid-btn-glass flex items-center gap-1.5 ios-press"
               >
-                <ShieldCheck size={14} className="text-emerald-500" />
+                <ShieldCheck size={14} className="text-emerald-400" />
                 {testing ? 'Mengetes...' : 'Tes Koneksi'}
               </button>
               <button
                 type="button"
                 onClick={() => handleSaveAll(true)}
                 disabled={saving}
-                className="px-4 py-2 rounded-xl text-[12px] font-semibold text-white bg-[#007AFF] flex items-center gap-1.5 ios-press"
+                className="px-4 py-2 rounded-full text-[12px] font-bold liquid-btn-primary flex items-center gap-1.5 ios-press"
               >
                 <RefreshCw size={13} /> Simpan &amp; Sync
               </button>
@@ -382,22 +321,19 @@ export default function SettingsView({
         )}
 
         {/* Auto Sync Scheduler */}
-        <div
-          className="p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
-        >
+        <div className="tx-pill-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center justify-between sm:justify-start gap-3">
             <div>
-              <div className="text-[13px] font-semibold">Auto-Sync AI Agent di Latar Belakang</div>
+              <div className="text-[13px] font-bold">Auto-Sync di Latar Belakang</div>
               <div className="text-[11px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                Otomatis cek email transaksi baru secara berkala
+                Cek email transaksi baru otomatis secara berkala
               </div>
             </div>
             <button
               type="button"
               onClick={() => setAutoSync(!autoSync)}
               className={`w-12 h-7 rounded-full transition-colors p-0.5 shrink-0 ${
-                autoSync ? 'bg-[#34C759]' : 'bg-neutral-400/40'
+                autoSync ? 'bg-[#A88DFC]' : 'bg-white/15'
               }`}
             >
               <div
@@ -412,371 +348,158 @@ export default function SettingsView({
             <select
               value={intervalMin}
               onChange={(e) => setIntervalMin(e.target.value)}
-              className="px-3 py-1.5 rounded-xl text-[12px] font-semibold ios-input"
+              className="px-3 py-1.5 rounded-full text-[12px] font-semibold ios-input"
             >
-              <option value="15">Tiap 15 menit</option>
-              <option value="30">Tiap 30 menit</option>
+              <option value="15">Tiap 15 mnt</option>
+              <option value="30">Tiap 30 mnt</option>
               <option value="60">Tiap 1 jam</option>
             </select>
             <select
               value={daysBack}
               onChange={(e) => setDaysBack(e.target.value)}
-              className="px-3 py-1.5 rounded-xl text-[12px] font-semibold ios-input"
+              className="px-3 py-1.5 rounded-full text-[12px] font-semibold ios-input"
             >
-              <option value="30">Pindai 30 hari</option>
-              <option value="90">Pindai 90 hari</option>
-              <option value="180">Pindai 180 hari</option>
-              <option value="365">Pindai 1 tahun</option>
+              <option value="30">30 hari</option>
+              <option value="90">90 hari</option>
+              <option value="180">180 hari</option>
+              <option value="365">1 tahun</option>
             </select>
           </div>
         </div>
       </div>
 
-      {/* 1.5. Real-Time Phone Notification Auto-Capture (Native Android APK or MacroDroid) */}
-      <div className="ios-card p-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
+      {/* 3. Real-Time Bank Notification (Compact — No Long Guides) */}
+      <div className="ios-card p-5 space-y-3.5">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-sm">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
               <BellRing size={19} />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-[16px] font-bold tracking-tight">
-                  {typeof window !== 'undefined' && window.FinTrackAndroid
-                    ? 'Pembaca Notifikasi Bank (Bawaan Android)'
-                    : 'Auto-Baca Notifikasi HP (Livin\' & Bank Jago)'}
-                </h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                  Real-Time Uang Masuk
-                </span>
-              </div>
+              <h3 className="text-[16px] font-bold tracking-tight">Pembaca Notifikasi Bank</h3>
               <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                Otomatis catat uang masuk &amp; keluar Livin&apos; &amp; Bank Jago dalam 1 detik — tanpa aplikasi third-party!
+                Catat otomatis uang masuk &amp; keluar real-time dari HP
               </p>
             </div>
           </div>
-        </div>
-
-        {typeof window !== 'undefined' && window.FinTrackAndroid ? (
-          <div
-            className="p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            style={{
-              backgroundColor: window.FinTrackAndroid.isNotificationPermissionGranted?.()
-                ? 'rgba(52, 199, 89, 0.08)'
-                : 'rgba(255, 149, 0, 0.08)',
-              borderColor: window.FinTrackAndroid.isNotificationPermissionGranted?.()
-                ? 'rgba(52, 199, 89, 0.28)'
-                : 'rgba(255, 149, 0, 0.28)',
-            }}
-          >
-            <div>
-              <div className="text-[14px] font-bold">
-                {window.FinTrackAndroid.isNotificationPermissionGranted?.()
-                  ? '✅ Izin Notifikasi Aktif — Siap Mencatat Otomatis!'
-                  : '⚠️ Izin Akses Notifikasi Belum Aktif'}
-              </div>
-              <p className="text-[12px] mt-0.5" style={{ color: 'var(--ios-text-secondary)' }}>
-                FinTrack AI hanya membaca notifikasi dari Livin&apos; by Mandiri &amp; Bank Jago (tidak membaca chat/WA).
-              </p>
-            </div>
+          {typeof window !== 'undefined' && window.FinTrackAndroid && (
             <button
               type="button"
               onClick={() => window.FinTrackAndroid.openNotificationSettings?.()}
-              className="px-4 py-2.5 rounded-xl text-[12px] font-bold text-white bg-[#007AFF] hover:bg-[#0066D6] shrink-0 ios-press"
+              className="px-4 py-2 rounded-full text-[12px] font-bold liquid-btn-primary shrink-0 ios-press"
             >
-              Atur Izin Notifikasi
+              Atur Izin
             </button>
-          </div>
-        ) : (
-          <div
-            className="p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            style={{ backgroundColor: 'rgba(52, 199, 89, 0.07)', borderColor: 'rgba(52, 199, 89, 0.25)' }}
-          >
-            <div>
-              <div className="text-[13px] font-bold">Pakai APK Android FinTrack AI (Tanpa Third-Party!)</div>
-              <p className="text-[12px] mt-0.5" style={{ color: 'var(--ios-text-secondary)' }}>
-                Download langsung APK FinTrack AI — sudah punya pembaca notifikasi bawaan, tinggal login Google &amp; izinkan notifikasi 1x.
-              </p>
-            </div>
-            <a
-              href="https://github.com/DwisunuAjiNI/fintrack-ai/releases/latest"
-              target="_blank"
-              rel="noreferrer"
-              className="px-4 py-2.5 rounded-xl text-[12px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 shrink-0 text-center ios-press"
-            >
-              Download APK ↗
-            </a>
-          </div>
-        )}
-
-        {/* Personal Webhook URL */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label className="text-[12px] font-semibold" style={{ color: 'var(--ios-text-secondary)' }}>
-              URL Webhook Pribadi Kamu (Rahasia)
-            </label>
-            <button
-              type="button"
-              onClick={handleRegenerateWebhook}
-              className="text-[11px] font-semibold text-neutral-500 hover:text-blue-500 flex items-center gap-1"
-            >
-              <RotateCcw size={11} /> Reset Token
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <code
-              className="flex-1 px-3 py-2.5 rounded-xl text-[11px] font-mono truncate border select-all"
-              style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
-            >
-              {webhookCfg.webhook_url || 'Memuat URL Webhook...'}
-            </code>
-            <button
-              type="button"
-              onClick={() => copyText(webhookCfg.webhook_url, setCopiedUrl)}
-              className="px-3.5 py-2.5 rounded-xl text-[12px] font-semibold bg-[#007AFF] text-white flex items-center gap-1.5 shrink-0 ios-press"
-            >
-              {copiedUrl ? <Check size={14} /> : <Copy size={14} />}
-              {copiedUrl ? 'Disalin' : 'Salin URL'}
-            </button>
-          </div>
+          )}
         </div>
 
-        {/* MacroDroid JSON Body */}
-        <div className="space-y-1.5">
-          <label className="block text-[12px] font-semibold" style={{ color: 'var(--ios-text-secondary)' }}>
-            HTTP Content Body (untuk MacroDroid)
-          </label>
-          <div className="flex items-center gap-2">
-            <code
-              className="flex-1 px-3 py-2.5 rounded-xl text-[11px] font-mono truncate border select-all"
-              style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
-            >
-              {webhookCfg.macrodroid_body || '{"app":"{not_app_name}","title":"{not_title}","text":"{notification}"}'}
-            </code>
-            <button
-              type="button"
-              onClick={() => copyText(webhookCfg.macrodroid_body, setCopiedBody)}
-              className="px-3.5 py-2.5 rounded-xl text-[12px] font-semibold border flex items-center gap-1.5 shrink-0 ios-press"
-              style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
-            >
-              {copiedBody ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
-              {copiedBody ? 'Disalin' : 'Salin JSON'}
-            </button>
-          </div>
-        </div>
-
-        {/* iPhone / iOS Guide (Safari App + Apple Shortcuts + AI Chat) */}
-        <div
-          className="p-4 rounded-2xl border text-[12px] space-y-2 leading-relaxed"
-          style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
-        >
-          <div className="font-bold text-blue-500">
-            Pengguna iPhone (iOS) — Tanpa Aplikasi Tambahan:
-          </div>
-          <ul className="list-disc list-inside space-y-1" style={{ color: 'var(--ios-text-secondary)' }}>
-            <li>
-              <strong>Install di iPhone:</strong> Buka <strong>fintrack-ai-self.vercel.app</strong> di <strong>Safari</strong> → Share (↑) → <strong>Add to Home Screen</strong>.
-            </li>
-            <li>
-              <strong>Catat 2 Detik via Chat AI:</strong> Cukup ketik santai di tab <strong>AI Agent</strong>, misal:{' '}
-              <code>masuk 5jt bca gaji</code> atau <code>beli kopi 38rb bsi</code> — otomatis tersimpan ke dashboard!
-            </li>
-            <li>
-              <strong>Apple Shortcuts (Bawaan iOS):</strong> Buat Shortcut dengan action <em>Get Contents of URL (POST JSON)</em> ke <strong>URL Webhook Pribadi</strong> di atas untuk kirim teks/notifikasi transaksi dalam 1 ketukan.
-            </li>
-          </ul>
-        </div>
-
-        {/* 4-Step Android MacroDroid Guide */}
-        <div
-          className="p-4 rounded-2xl border text-[12px] space-y-2 leading-relaxed"
-          style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
-        >
-          <div className="font-bold text-emerald-600 dark:text-emerald-400">
-            Panduan Setup 2 Menit di Android (Gratis pakai MacroDroid):
-          </div>
-          <ol className="list-decimal list-inside space-y-1.5" style={{ color: 'var(--ios-text-secondary)' }}>
-            <li>
-              Install aplikasi gratis <strong>MacroDroid</strong> dari Google Play Store, lalu buat <strong>+ Add Macro</strong>.
-            </li>
-            <li>
-              Di bagian <strong>Triggers (Merah)</strong> → <strong>Device Events → Notification → Notification Received</strong> → pilih{' '}
-              <strong>Select Application(s)</strong> → centang <strong>Livin&apos; by Mandiri</strong> dan <strong>Jago</strong>.
-            </li>
-            <li>
-              Di bagian <strong>Actions (Biru)</strong> → <strong>Web Interactions → HTTP Request</strong>:
-              <ul className="list-disc list-inside ml-4 mt-1 space-y-0.5">
-                <li>Request Method: <strong>POST</strong></li>
-                <li>URL: tempel <strong>URL Webhook Pribadi</strong> di atas</li>
-                <li>Content Body → Content Type: <strong>application/json</strong>, Text: tempel <strong>HTTP Content Body</strong> di atas</li>
-              </ul>
-            </li>
-            <li>
-              Beri nama macro <strong>FinTrack Auto-Capture</strong> → klik <strong>Save</strong>. Selesai! Setiap ada notifikasi uang masuk di HP, otomatis langsung tercatat di FinTrack AI!
-            </li>
-          </ol>
-        </div>
-
-        {/* Quick Simulator Tester */}
-        <div className="space-y-2">
-          <label className="block text-[12px] font-semibold" style={{ color: 'var(--ios-text-secondary)' }}>
-            Coba Tes Parser Notifikasi HP:
-          </label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              value={sampleNotifText}
-              onChange={(e) => setSampleNotifText(e.target.value)}
-              className="flex-1 px-3.5 py-2 rounded-xl text-[12px] ios-input"
-            />
-            <button
-              type="button"
-              onClick={handleTestWebhook}
-              disabled={testingWebhook}
-              className="px-4 py-2 rounded-xl text-[12px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 ios-press"
-            >
-              {testingWebhook ? 'Mengetes...' : 'Tes Masuk ke Dashboard'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Optional Personal Gemini AI Key */}
-      <div className="ios-card p-5 space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-purple-500 to-pink-500 text-white flex items-center justify-center shadow-sm">
-            <Sparkles size={19} />
-          </div>
-          <div>
-            <h3 className="text-[16px] font-bold tracking-tight">Gemini AI Key Pribadi (Opsional)</h3>
-            <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-              Isi jika ingin memakai kuota Gemini API pribadimu sendiri
-            </p>
-          </div>
-        </div>
         <div className="flex items-center gap-2">
-          <KeyRound size={16} className="opacity-45 shrink-0" />
-          <input
-            type="password"
-            value={geminiKey}
-            onChange={(e) => setGeminiKey(e.target.value)}
-            placeholder="AIzaSy... (opsional)"
-            className="flex-1 px-3.5 py-2.5 rounded-2xl text-[14px] ios-input"
-          />
+          <code className="flex-1 px-3.5 py-2.5 rounded-full text-[11px] font-mono truncate ios-input select-all">
+            {webhookCfg.webhook_url || 'Memuat URL Webhook...'}
+          </code>
+          <button
+            type="button"
+            onClick={copyUrl}
+            className="px-3.5 py-2.5 rounded-full text-[12px] font-bold liquid-btn-primary flex items-center gap-1.5 shrink-0 ios-press"
+          >
+            {copiedUrl ? <Check size={14} /> : <Copy size={14} />}
+            {copiedUrl ? 'Disalin' : 'Salin'}
+          </button>
+          <button
+            type="button"
+            onClick={handleRegenerateWebhook}
+            className="w-9 h-9 rounded-full liquid-btn-glass flex items-center justify-center shrink-0 ios-press"
+            title="Reset Token Webhook"
+          >
+            <RotateCcw size={14} />
+          </button>
         </div>
       </div>
 
-      {/* 3. Account Starting Balances */}
-      <div className="ios-card p-5 space-y-3.5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[13px] bg-amber-500/15 text-amber-500 flex items-center justify-center">
-            <Wallet size={19} />
-          </div>
-          <div>
-            <h3 className="text-[16px] font-bold tracking-tight">Saldo Awal Rekening</h3>
-            <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-              Sesuaikan saldo awal Bank Jago &amp; Livin&apos; kamu
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {accounts.map((a) => (
-            <div key={a.id}>
-              <label className="block text-[12px] font-semibold mb-1.5" style={{ color: 'var(--ios-text-secondary)' }}>
-                {a.name}
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={
-                  balances[a.id]
-                    ? Number(String(balances[a.id]).replace(/[^0-9-]/g, '')).toLocaleString('id-ID')
-                    : '0'
-                }
-                onChange={(e) =>
-                  setBalances((prev) => ({ ...prev, [a.id]: e.target.value.replace(/[^0-9-]/g, '') }))
-                }
-                className="w-full px-3.5 py-2.5 rounded-2xl text-[14px] font-semibold tabular-nums ios-input"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 4. Allocation Targets */}
+      {/* 4. Gemini AI Key & Allocation Targets */}
       <div className="ios-card p-5 space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[13px] bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-2xl bg-[#A88DFC]/15 text-[#A88DFC] flex items-center justify-center">
             <Sliders size={19} />
           </div>
           <div>
-            <h3 className="text-[16px] font-bold tracking-tight">Target Alokasi &amp; Profil</h3>
+            <h3 className="text-[16px] font-bold tracking-tight">Profil, Alokasi &amp; AI Key</h3>
             <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-              Atur target alokasi (default 50 / 30 / 20)
+              Atur nama panggilan, target alokasi (50/30/20), &amp; Gemini API Key
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[12px] font-semibold mb-1.5" style={{ color: 'var(--ios-text-secondary)' }}>
+            <label className="block text-[11.5px] font-semibold mb-1.5" style={{ color: 'var(--ios-text-secondary)' }}>
               Nama Panggilan
             </label>
             <input
               type="text"
               value={userName}
               onChange={(e) => setUserName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-2xl text-[14px] ios-input"
+              className="w-full px-3.5 py-2.5 rounded-2xl text-[13.5px] ios-input"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold mb-1.5 text-blue-500">Kebutuhan (%)</label>
+            <label className="block text-[11.5px] font-semibold mb-1.5 text-[#A88DFC]">Kebutuhan (%)</label>
             <input
               type="number"
               min="0"
               max="100"
               value={needsPct}
               onChange={(e) => setNeedsPct(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-2xl text-[14px] font-bold tabular-nums ios-input"
+              className="w-full px-3.5 py-2.5 rounded-2xl text-[13.5px] font-bold tabular-nums ios-input"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold mb-1.5 text-purple-500">Gaya Hidup (%)</label>
+            <label className="block text-[11.5px] font-semibold mb-1.5 text-purple-400">Gaya Hidup (%)</label>
             <input
               type="number"
               min="0"
               max="100"
               value={wantsPct}
               onChange={(e) => setWantsPct(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-2xl text-[14px] font-bold tabular-nums ios-input"
+              className="w-full px-3.5 py-2.5 rounded-2xl text-[13.5px] font-bold tabular-nums ios-input"
             />
           </div>
           <div>
-            <label className="block text-[12px] font-semibold mb-1.5 text-emerald-500">Tabungan (%)</label>
+            <label className="block text-[11.5px] font-semibold mb-1.5 text-emerald-400">Tabungan (%)</label>
             <input
               type="number"
               min="0"
               max="100"
               value={savingsPct}
               onChange={(e) => setSavingsPct(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-2xl text-[14px] font-bold tabular-nums ios-input"
+              className="w-full px-3.5 py-2.5 rounded-2xl text-[13.5px] font-bold tabular-nums ios-input"
             />
           </div>
         </div>
+
+        <div className="flex items-center gap-2.5">
+          <KeyRound size={16} className="text-[#A88DFC] shrink-0" />
+          <input
+            type="password"
+            value={geminiKey}
+            onChange={(e) => setGeminiKey(e.target.value)}
+            placeholder="Gemini API Key Pribadi (AIzaSy... opsional)"
+            className="flex-1 px-4 py-2.5 rounded-2xl text-[13.5px] ios-input"
+          />
+        </div>
       </div>
 
-      {/* 5. Appearance & Save */}
-      <div className="ios-card p-5 space-y-3.5">
+      {/* 5. Liquid Glass Theme Toggle & Save */}
+      <div className="ios-card p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-[11px] bg-neutral-500/15 flex items-center justify-center">
-              {darkMode ? <Moon size={17} /> : <Sun size={17} />}
+            <div className="w-9 h-9 rounded-full liquid-btn-glass flex items-center justify-center">
+              {darkMode ? <Moon size={16} className="text-[#A88DFC]" /> : <Sun size={16} className="text-amber-400" />}
             </div>
             <div>
-              <div className="text-[14px] font-semibold">Mode Gelap (iOS Dark Mode)</div>
-              <div className="text-[11px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                Tampilan OLED hitam pekat nyaman di mata
+              <div className="text-[14px] font-bold">Tampilan Gelap</div>
+              <div className="text-[11.5px]" style={{ color: 'var(--ios-text-tertiary)' }}>
+                Nuansa Liquid Glass gelap dengan aksen lavender
               </div>
             </div>
           </div>
@@ -784,7 +507,7 @@ export default function SettingsView({
             type="button"
             onClick={onToggleDarkMode}
             className={`w-12 h-7 rounded-full transition-colors p-0.5 shrink-0 ${
-              darkMode ? 'bg-[#34C759]' : 'bg-neutral-400/40'
+              darkMode ? 'bg-[#A88DFC]' : 'bg-black/20'
             }`}
           >
             <div
@@ -799,18 +522,17 @@ export default function SettingsView({
           <div className="flex flex-wrap items-center gap-2">
             <a
               href="/api/export/csv"
-              className="px-3.5 py-2 rounded-xl text-[12px] font-semibold border flex items-center gap-1.5 ios-press"
-              style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
+              className="px-4 py-2.5 rounded-full text-[12px] font-semibold liquid-btn-glass flex items-center gap-1.5 ios-press"
             >
-              <Download size={14} /> Backup CSV
+              <Download size={14} /> Ekspor CSV
             </a>
             {demoCount > 0 && (
               <button
                 type="button"
                 onClick={handleClearDemo}
-                className="px-3.5 py-2 rounded-xl text-[12px] font-semibold text-red-500 bg-red-500/10 hover:bg-red-500/15 flex items-center gap-1.5 ios-press"
+                className="px-4 py-2.5 rounded-full text-[12px] font-semibold text-red-400 bg-red-500/12 flex items-center gap-1.5 ios-press"
               >
-                <Trash2 size={14} /> Hapus {demoCount} Data Demo
+                <Trash2 size={14} /> Hapus Demo ({demoCount})
               </button>
             )}
           </div>
@@ -819,10 +541,9 @@ export default function SettingsView({
             type="button"
             onClick={() => handleSaveAll(false)}
             disabled={saving}
-            className="px-5 py-2.5 rounded-2xl text-[14px] font-semibold text-white bg-[#34C759] hover:bg-[#2DB84E] flex items-center gap-2 shadow-md shadow-emerald-500/20 ios-press"
+            className="px-6 py-2.5 rounded-full text-[13px] font-bold liquid-btn-primary flex items-center gap-1.5 ios-press"
           >
-            <CheckCircle2 size={16} />
-            {saving ? 'Menyimpan...' : 'Simpan Pengaturan'}
+            <Sparkles size={14} /> {saving ? 'Menyimpan...' : 'Simpan Pengaturan'}
           </button>
         </div>
       </div>

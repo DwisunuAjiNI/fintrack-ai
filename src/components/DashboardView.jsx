@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -40,6 +40,7 @@ const PERIODS = [
 export default function DashboardView({
   dashboard,
   insights = [],
+  installedBanks = null,
   period,
   onPeriodChange,
   onShiftDate,
@@ -54,6 +55,8 @@ export default function DashboardView({
   onSelectTx,
   onNavigate,
 }) {
+  const [showAllBanks, setShowAllBanks] = useState(false);
+
   if (!dashboard) {
     return (
       <div className="space-y-4 animate-pulse">
@@ -70,6 +73,20 @@ export default function DashboardView({
   const { summary, accounts, allocation, category_breakdown, series, recent_transactions } = dashboard;
   const activeCategories = category_breakdown.filter((c) => c.total > 0).slice(0, 5);
   const useBarChart = period === 'week' || period === 'year' || period === 'day';
+
+  // Only show banks detected as installed on the phone OR that have real transactions
+  const detectedAccounts = accounts.filter((acc) => {
+    if (Array.isArray(installedBanks)) {
+      return installedBanks.includes(acc.id) || acc.period_count > 0;
+    }
+    return acc.period_count > 0 || acc.period_income > 0 || acc.period_expense > 0;
+  });
+  const visibleAccounts = showAllBanks
+    ? accounts
+    : detectedAccounts.length > 0
+    ? detectedAccounts
+    : accounts.slice(0, 2);
+  const hiddenBankCount = Math.max(0, accounts.length - visibleAccounts.length);
 
   return (
     <div className="space-y-5 animate-ios-in">
@@ -185,11 +202,13 @@ export default function DashboardView({
 
       {/* Hero Summary + 3 Apple Health-style KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* Net Cashflow Hero Card (Deep Navy -> Electric Royal Blue from video) */}
+        {/* Net Cashflow Hero Card (Apple Liquid Glass Obsidian + Lavender from Images 5-7) */}
         <div
-          className="rounded-[26px] p-5 text-white relative overflow-hidden shadow-xl shadow-blue-900/20"
+          className="rounded-[28px] p-5 text-white relative overflow-hidden border border-white/20 shadow-2xl"
           style={{
-            background: 'linear-gradient(180deg, #040718 0%, #0C1547 34%, #1F2EE8 78%, #3A4CFF 100%)',
+            background:
+              'linear-gradient(145deg, rgba(36, 30, 62, 0.92) 0%, rgba(112, 86, 214, 0.85) 55%, rgba(168, 141, 252, 0.92) 100%)',
+            boxShadow: '0 18px 42px rgba(124, 92, 250, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35)',
           }}
         >
           <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10 blur-xl" />
@@ -285,24 +304,39 @@ export default function DashboardView({
         </div>
       </div>
 
-      {/* Bank Jago & Livin' by Mandiri Apple Wallet Cards */}
+      {/* Rekening Terpantau (Auto-detected installed / active banks only) */}
       <div>
-        <div className="flex items-center justify-between mb-2.5 px-1">
-          <h3 className="text-[14px] font-bold tracking-tight flex items-center gap-2">
-            <Wallet size={15} className="text-blue-500" />
-            Rekening Terpantau
-          </h3>
-          {selectedAccount !== 'all' && (
-            <button
-              onClick={() => onSelectAccount('all')}
-              className="text-[12px] font-semibold text-blue-500 hover:underline"
-            >
-              Tampilkan Semua Rekening
-            </button>
-          )}
+        <div className="flex items-center justify-between mb-3 px-1">
+          <div className="flex items-center gap-2">
+            <h3 className="text-[14px] font-bold tracking-tight flex items-center gap-2">
+              <Wallet size={15} className="text-[#A88DFC]" />
+              Rekening Terdeteksi
+            </h3>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#A88DFC]/15 text-[#A88DFC]">
+              {Array.isArray(installedBanks) ? 'Auto-Detect HP' : `${visibleAccounts.length} Aktif`}
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            {selectedAccount !== 'all' && (
+              <button
+                onClick={() => onSelectAccount('all')}
+                className="text-[12px] font-semibold text-[#A88DFC] hover:underline"
+              >
+                Reset Filter
+              </button>
+            )}
+            {(hiddenBankCount > 0 || showAllBanks) && (
+              <button
+                onClick={() => setShowAllBanks((v) => !v)}
+                className="text-[12px] font-semibold opacity-70 hover:opacity-100"
+              >
+                {showAllBanks ? 'Sembunyikan Kosong' : `+${hiddenBankCount} Bank Lain`}
+              </button>
+            )}
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {accounts.map((acc) => {
+          {visibleAccounts.map((acc) => {
             const isSelected = selectedAccount === acc.id;
             const bankStyles = {
               bank_jago: { grad: 'linear-gradient(135deg, #F59E0B, #D97706)', code: 'JG' },
@@ -610,17 +644,17 @@ export default function DashboardView({
               Belum ada transaksi di periode ini.
             </div>
           ) : (
-            <div className="divide-y" style={{ borderColor: 'var(--ios-separator)' }}>
+            <div className="space-y-2.5">
               {recent_transactions.slice(0, 8).map((tx) => (
                 <button
                   key={tx.id}
                   onClick={() => onSelectTx(tx)}
-                  className="w-full py-3 px-2 -mx-2 rounded-2xl flex items-center justify-between gap-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors text-left ios-press"
+                  className="w-full p-3.5 tx-pill-card flex items-center justify-between gap-3 text-left ios-press"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3.5 min-w-0">
                     <CategoryIconBadge icon={tx.category_icon} color={tx.category_color} />
                     <div className="min-w-0">
-                      <div className="text-[14px] font-semibold truncate">{tx.merchant}</div>
+                      <div className="text-[14px] font-bold truncate">{tx.merchant}</div>
                       <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                         <BankBadge bankSource={tx.bank_source} size="xs" />
                         <span className="text-[11px] truncate" style={{ color: 'var(--ios-text-tertiary)' }}>
@@ -632,11 +666,11 @@ export default function DashboardView({
 
                   <div className="text-right shrink-0">
                     <div
-                      className={`text-[14px] font-bold tabular-nums ${
+                      className={`text-[14px] font-extrabold tabular-nums ${
                         tx.type === 'income'
-                          ? 'text-[#24A148] dark:text-[#30D158]'
+                          ? 'text-[#34D399]'
                           : tx.type === 'transfer'
-                          ? 'text-neutral-500'
+                          ? 'text-neutral-400'
                           : ''
                       }`}
                     >
@@ -644,7 +678,7 @@ export default function DashboardView({
                       {formatRp(tx.amount)}
                     </div>
                     {tx.payment_method && (
-                      <div className="text-[10px] font-medium" style={{ color: 'var(--ios-text-tertiary)' }}>
+                      <div className="text-[10.5px] font-medium mt-0.5" style={{ color: 'var(--ios-text-tertiary)' }}>
                         {tx.payment_method}
                       </div>
                     )}

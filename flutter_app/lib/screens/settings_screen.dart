@@ -343,45 +343,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 14),
 
-          // 3. Saldo Awal Rekening
-          _SectionCard(
-            bg: cardBg,
-            border: borderColor,
-            title: 'Saldo Awal Rekening',
-            subtitle: 'Ketuk rekening untuk ubah saldo awal',
-            child: Column(
-              children: store.accounts.map((acc) {
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(
-                    acc.name,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: Text(
-                    formatRupiah(acc.initialBalance),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryBlue,
-                    ),
-                  ),
-                  onTap: () => _editAccountBalanceDialog(acc),
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // 4. Target Alokasi, Gemini Key & Mode Gelap
+          // 3. Target Alokasi, Gemini Key & Tampilan Gelap
           _SectionCard(
             bg: cardBg,
             border: borderColor,
             title: 'Preferensi & Tampilan',
-            subtitle: 'Alokasi, Gemini API Key, dan Mode Gelap',
+            subtitle: 'Alokasi, Gemini API Key, dan Tampilan Liquid Glass',
             child: Column(
               children: [
                 ListTile(
@@ -404,7 +371,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeColor: AppColors.primaryBlue,
                   onChanged: store.toggleDarkMode,
                   title: const Text(
-                    'Mode Gelap (OLED Dark Mode)',
+                    'Tampilan Gelap',
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                   ),
                 ),

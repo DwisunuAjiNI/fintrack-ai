@@ -26,6 +26,7 @@ export default function AllocationView({
   if (!dashboard) return null;
 
   const { allocation, category_breakdown, income_breakdown, summary } = dashboard;
+  const totalAllocated = allocation.groups.reduce((s, g) => s + Number(g.amount || 0), 0);
   const donutData = allocation.groups.filter((g) => g.amount > 0);
   const filteredCats =
     filterGroup === 'all'
@@ -40,14 +41,14 @@ export default function AllocationView({
 
   return (
     <div className="space-y-5 animate-ios-in">
-      {/* Header Controls */}
+      {/* Header Controls (Liquid Glass Pill Bar) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="ios-segmented inline-grid grid-cols-4 gap-1 w-full sm:w-[340px]">
+        <div className="ios-segmented inline-grid grid-cols-4 gap-1 w-full sm:w-[350px]">
           {PERIODS.map((p) => (
             <button
               key={p.id}
               onClick={() => onPeriodChange(p.id)}
-              className={`py-2 px-3 rounded-[9px] text-[13px] font-semibold transition-all ${
+              className={`py-2 px-3 rounded-full text-[12.5px] font-semibold transition-all ${
                 period === p.id ? 'ios-segmented-active' : 'opacity-65 hover:opacity-100'
               }`}
             >
@@ -56,43 +57,42 @@ export default function AllocationView({
           ))}
         </div>
 
-        <div
-          className="flex items-center justify-between sm:justify-end gap-1 px-1.5 py-1 rounded-2xl border"
-          style={{ backgroundColor: 'var(--ios-card)', borderColor: 'var(--ios-border)' }}
-        >
+        <div className="liquid-btn-glass flex items-center justify-between sm:justify-end gap-1 px-2 py-1 rounded-full">
           <button
             onClick={() => onShiftDate(-1)}
-            className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 ios-press"
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 ios-press"
           >
             <ChevronLeft size={16} />
           </button>
-          <button onClick={onResetToday} className="px-3 text-[13px] font-semibold hover:text-blue-500">
+          <button onClick={onResetToday} className="px-3 text-[13px] font-bold hover:text-[#A88DFC]">
             {dashboard.period.label}
           </button>
           <button
             onClick={() => onShiftDate(1)}
-            className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 ios-press"
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 ios-press"
           >
             <ChevronRight size={16} />
           </button>
         </div>
       </div>
 
-      {/* Allocation Hero: Donut + 3 Pillar Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      {/* Allocation Hero: Liquid Glass Donut + 3 Pillar Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Donut Card */}
-        <div className="ios-card p-5 flex flex-col items-center justify-center">
-          <div className="w-full flex items-center justify-between mb-2">
+        <div className="ios-card p-5 lg:col-span-4 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-1">
             <div>
               <h3 className="text-[16px] font-bold tracking-tight">Peta Alokasi</h3>
               <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                Basis {allocation.basis_type === 'income' ? 'Pemasukan' : 'Pengeluaran'}
+                Proporsi {allocation.basis_type === 'income' ? 'Pemasukan' : 'Pengeluaran'}
               </p>
             </div>
-            <PieIcon size={18} className="text-blue-500" />
+            <div className="w-9 h-9 rounded-full bg-[#A88DFC]/15 text-[#A88DFC] flex items-center justify-center">
+              <PieIcon size={17} />
+            </div>
           </div>
 
-          <div className="w-full h-56 relative flex items-center justify-center">
+          <div className="w-full h-52 relative flex items-center justify-center">
             {donutData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -100,10 +100,10 @@ export default function AllocationView({
                     data={donutData}
                     dataKey="amount"
                     nameKey="name"
-                    innerRadius={64}
-                    outerRadius={92}
-                    paddingAngle={4}
-                    cornerRadius={8}
+                    innerRadius={62}
+                    outerRadius={86}
+                    paddingAngle={5}
+                    cornerRadius={10}
                   >
                     {donutData.map((entry) => (
                       <Cell key={entry.id} fill={entry.color} stroke="none" />
@@ -111,10 +111,10 @@ export default function AllocationView({
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      borderRadius: '14px',
-                      border: '1px solid rgba(142,142,147,0.2)',
-                      backgroundColor: 'var(--ios-card)',
-                      color: 'var(--ios-text)',
+                      borderRadius: '16px',
+                      border: '1px solid rgba(255,255,255,0.16)',
+                      backgroundColor: 'rgba(20,20,26,0.92)',
+                      color: '#fff',
                       fontSize: '12px',
                     }}
                     formatter={(val) => formatRp(val)}
@@ -129,37 +129,39 @@ export default function AllocationView({
             {donutData.length > 0 && (
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="text-[11px] font-semibold" style={{ color: 'var(--ios-text-tertiary)' }}>
-                  Total Dana
+                  Total Terpakai
                 </span>
-                <span className="text-[17px] font-extrabold tabular-nums mt-0.5">
-                  {formatCompactRp(allocation.basis_amount)}
+                <span className="text-[18px] font-extrabold tabular-nums mt-0.5">
+                  {formatCompactRp(totalAllocated)}
                 </span>
               </div>
             )}
           </div>
         </div>
 
-        {/* 3 Allocation Pillar Cards */}
-        <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* 3 Liquid Glass Pillar Cards */}
+        <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
           {allocation.groups.map((g) => {
+            const sharePct =
+              totalAllocated > 0 ? Math.round((Number(g.amount || 0) / totalAllocated) * 100) : 0;
             const isOverTarget = g.id !== 'savings' && g.pct > g.target_pct;
             const isHealthySavings = g.id === 'savings' && g.pct >= g.target_pct;
 
             return (
-              <div key={g.id} className="ios-card p-5 flex flex-col justify-between">
+              <div key={g.id} className="ios-card p-5 flex flex-col justify-between gap-4">
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span
-                      className="w-3 h-3 rounded-full"
+                      className="w-3 h-3 rounded-full shadow-sm"
                       style={{ backgroundColor: g.color }}
                     />
                     <span
-                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                      className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full ${
                         isOverTarget
-                          ? 'bg-red-500/12 text-red-500'
+                          ? 'bg-red-500/15 text-red-400'
                           : isHealthySavings
-                          ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-blue-500/10 text-blue-500'
+                          ? 'bg-emerald-500/15 text-emerald-400'
+                          : 'bg-[#A88DFC]/15 text-[#A88DFC]'
                       }`}
                     >
                       Target {g.target_pct}%
@@ -167,31 +169,33 @@ export default function AllocationView({
                   </div>
 
                   <h4 className="mt-3 text-[15px] font-bold tracking-tight">{g.name}</h4>
-                  <p className="text-[11px] mt-0.5 leading-snug" style={{ color: 'var(--ios-text-tertiary)' }}>
+                  <p className="text-[11.5px] mt-0.5 leading-snug" style={{ color: 'var(--ios-text-tertiary)' }}>
                     {g.subtitle}
                   </p>
                 </div>
 
-                <div className="mt-5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-[20px] font-extrabold tabular-nums tracking-tight">
+                <div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-[21px] font-extrabold tabular-nums tracking-tight">
                       {formatCompactRp(g.amount)}
                     </span>
-                    <span className="text-[15px] font-extrabold tabular-nums" style={{ color: g.color }}>
-                      {g.pct}%
+                    <span
+                      className="text-[13px] font-extrabold tabular-nums"
+                      style={{ color: isOverTarget ? '#F87171' : g.color }}
+                    >
+                      {sharePct}%
                     </span>
                   </div>
                   <div className="text-[11px] tabular-nums mt-0.5" style={{ color: 'var(--ios-text-tertiary)' }}>
-                    {formatRp(g.amount)}
+                    {isOverTarget ? 'Melebihi target' : formatRp(g.amount)}
                   </div>
 
-                  {/* Progress bar relative to target */}
                   <div className="mt-3 h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--ios-fill)' }}>
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{
-                        width: `${Math.min(100, (g.pct / Math.max(1, g.target_pct)) * 100)}%`,
-                        backgroundColor: isOverTarget ? '#FF3B30' : g.color,
+                        width: `${Math.min(100, sharePct)}%`,
+                        backgroundColor: isOverTarget ? '#F87171' : g.color,
                       }}
                     />
                   </div>
@@ -202,15 +206,14 @@ export default function AllocationView({
         </div>
       </div>
 
-      {/* Category Budgets + Income Sources */}
+      {/* Category Budgets (Floating Pill Cards) + Income Sources */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-        {/* Per-Category Budget Tracker */}
         <div className="ios-card p-5 xl:col-span-2 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-[16px] font-bold tracking-tight">Anggaran &amp; Rincian Kategori</h3>
+              <h3 className="text-[16px] font-bold tracking-tight">Anggaran per Kategori</h3>
               <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                Klik ikon pensil untuk menyesuaikan batas budget bulanan tiap kategori
+                Ketuk ikon pensil untuk atur batas budget bulanan
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -223,12 +226,11 @@ export default function AllocationView({
                 <button
                   key={f.id}
                   onClick={() => setFilterGroup(f.id)}
-                  className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all ${
+                  className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all ios-press ${
                     filterGroup === f.id
-                      ? 'bg-[#007AFF] text-white'
-                      : 'hover:bg-black/5 dark:hover:bg-white/10'
+                      ? 'liquid-btn-primary text-white'
+                      : 'liquid-btn-glass opacity-75 hover:opacity-100'
                   }`}
-                  style={filterGroup !== f.id ? { backgroundColor: 'var(--ios-fill)' } : undefined}
                 >
                   {f.label}
                 </button>
@@ -236,25 +238,25 @@ export default function AllocationView({
             </div>
           </div>
 
-          <div className="divide-y" style={{ borderColor: 'var(--ios-separator)' }}>
+          <div className="space-y-2.5">
             {filteredCats.map((cat) => {
               const isEditing = editingCatId === cat.id;
               const pct = Math.min(100, cat.budget_pct);
               const barColor =
                 cat.budget_pct >= 100
-                  ? '#FF3B30'
+                  ? '#F87171'
                   : cat.budget_pct >= 80
-                  ? '#FF9500'
+                  ? '#FBBF24'
                   : cat.color;
 
               return (
-                <div key={cat.id} className="py-3.5 space-y-2">
+                <div key={cat.id} className="tx-pill-card p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <CategoryIconBadge icon={cat.icon} color={cat.color} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-[14px] font-semibold truncate">{cat.name}</span>
+                          <span className="text-[14px] font-bold truncate">{cat.name}</span>
                           <span
                             className="text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase"
                             style={{ backgroundColor: 'var(--ios-fill)', color: 'var(--ios-text-secondary)' }}
@@ -266,15 +268,15 @@ export default function AllocationView({
                               : 'Tabungan'}
                           </span>
                         </div>
-                        <div className="text-[11px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                          {cat.count} transaksi · {cat.share_pct}% dari pengeluaran
+                        <div className="text-[11px] mt-0.5" style={{ color: 'var(--ios-text-tertiary)' }}>
+                          {cat.count} transaksi · {cat.share_pct}% pengeluaran
                         </div>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0 flex items-center gap-2">
                       <div>
-                        <div className="text-[14px] font-bold tabular-nums">{formatRp(cat.total)}</div>
+                        <div className="text-[14px] font-extrabold tabular-nums">{formatRp(cat.total)}</div>
                         {isEditing ? (
                           <div className="flex items-center gap-1 mt-1">
                             <input
@@ -288,14 +290,14 @@ export default function AllocationView({
                             />
                             <button
                               onClick={() => saveBudget(cat.id)}
-                              className="p-1.5 rounded-lg bg-[#34C759] text-white"
+                              className="p-1.5 rounded-lg bg-[#22C55E] text-white"
                             >
                               <Check size={12} />
                             </button>
                           </div>
                         ) : (
                           <div className="text-[11px] tabular-nums" style={{ color: 'var(--ios-text-tertiary)' }}>
-                            dari {formatRp(cat.period_budget)} ({cat.budget_pct}%)
+                            Batas {formatCompactRp(cat.period_budget)}
                           </div>
                         )}
                       </div>
@@ -305,7 +307,7 @@ export default function AllocationView({
                             setEditingCatId(cat.id);
                             setBudgetInput(String(Math.round(cat.monthly_budget || 0)));
                           }}
-                          className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10"
+                          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10"
                           title="Ubah budget bulanan"
                         >
                           <Pencil size={13} style={{ color: 'var(--ios-text-tertiary)' }} />
@@ -314,7 +316,6 @@ export default function AllocationView({
                     </div>
                   </div>
 
-                  {/* Budget Progress Bar */}
                   <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--ios-fill)' }}>
                     <div
                       className="h-full rounded-full transition-all duration-500"
@@ -327,12 +328,12 @@ export default function AllocationView({
           </div>
         </div>
 
-        {/* Income Sources Breakdown */}
+        {/* Income Sources */}
         <div className="ios-card p-5 space-y-4 h-fit">
           <div>
             <h3 className="text-[16px] font-bold tracking-tight">Sumber Pemasukan</h3>
             <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-              Total masuk: <strong className="tabular-nums text-[#24A148] dark:text-[#30D158]">{formatRp(summary.income)}</strong>
+              Total masuk: <strong className="tabular-nums text-[#34D399]">{formatRp(summary.income)}</strong>
             </p>
           </div>
 
@@ -341,21 +342,21 @@ export default function AllocationView({
               Belum ada pemasukan di periode ini.
             </div>
           ) : (
-            <div className="space-y-3.5">
+            <div className="space-y-2.5">
               {income_breakdown.map((inc) => (
-                <div key={inc.id} className="space-y-1.5">
+                <div key={inc.id} className="tx-pill-card p-3.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <CategoryIconBadge icon={inc.icon} color={inc.color} size="sm" />
                       <div className="min-w-0">
-                        <div className="text-[13px] font-semibold truncate">{inc.name}</div>
+                        <div className="text-[13.5px] font-bold truncate">{inc.name}</div>
                         <div className="text-[11px]" style={{ color: 'var(--ios-text-tertiary)' }}>
                           {inc.count}x masuk
                         </div>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[13px] font-bold tabular-nums text-[#24A148] dark:text-[#30D158]">
+                      <div className="text-[13px] font-extrabold tabular-nums text-[#34D399]">
                         +{formatRp(inc.total)}
                       </div>
                       <div className="text-[11px] font-semibold" style={{ color: 'var(--ios-text-tertiary)' }}>
@@ -374,15 +375,12 @@ export default function AllocationView({
             </div>
           )}
 
-          <div
-            className="p-3.5 rounded-2xl border text-[12px] space-y-1"
-            style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
-          >
-            <div className="font-bold flex items-center gap-1.5 text-blue-500">
-              <Sparkles size={13} /> Tips Alokasi 50 / 30 / 20
+          <div className="tx-pill-card p-3.5 text-[12px] space-y-1">
+            <div className="font-bold flex items-center gap-1.5 text-[#A88DFC]">
+              <Sparkles size={13} /> Alokasi 50 / 30 / 20
             </div>
             <p style={{ color: 'var(--ios-text-secondary)' }}>
-              Kamu bisa mengubah persentase target alokasi sesuai gaya keuanganmu di menu <strong>Pengaturan</strong>.
+              Sesuaikan target persentase alokasi kapan saja di menu <strong>Pengaturan</strong>.
             </p>
           </div>
         </div>

@@ -53,7 +53,11 @@ export default function App() {
 
   const [syncing, setSyncing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('fintrack_theme') === 'dark');
+  const [darkMode, setDarkMode] = useState(() => {
+    const saved = localStorage.getItem('fintrack_theme');
+    return saved === null ? true : saved === 'dark';
+  });
+  const [installedBanks, setInstalledBanks] = useState(null);
 
   // Modals
   const [txModalOpen, setTxModalOpen] = useState(false);
@@ -94,6 +98,14 @@ export default function App() {
       if (window.FinTrackAndroid?.isNotificationPermissionGranted) {
         try {
           setAndroidNotifEnabled(Boolean(window.FinTrackAndroid.isNotificationPermissionGranted()));
+        } catch {
+          // ignore
+        }
+      }
+      if (window.FinTrackAndroid?.getInstalledBanks) {
+        try {
+          const parsed = JSON.parse(window.FinTrackAndroid.getInstalledBanks());
+          if (Array.isArray(parsed)) setInstalledBanks(parsed);
         } catch {
           // ignore
         }
@@ -331,7 +343,8 @@ export default function App() {
   const pageTitle = NAV_ITEMS.find((n) => n.id === tab)?.label || 'Ringkasan';
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row">
+    <div className="min-h-screen flex flex-col lg:flex-row relative">
+      <div className="liquid-ambient" />
       {/* Desktop / iPadOS Translucent Left Sidebar */}
       <aside
         className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 border-r ios-glass z-30"
@@ -355,10 +368,10 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`w-full px-3.5 py-2.5 rounded-[14px] flex items-center gap-3 text-[14px] font-semibold transition-all ios-press ${
+                className={`w-full px-3.5 py-2.5 rounded-full flex items-center gap-3 text-[14px] font-semibold transition-all ios-press ${
                   active
-                    ? 'bg-[#007AFF] text-white shadow-md shadow-blue-500/20'
-                    : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                    ? 'liquid-btn-primary text-white'
+                    : 'hover:bg-white/[0.08]'
                 }`}
               >
                 <Icon size={18} strokeWidth={active ? 2.4 : 2} />
@@ -516,6 +529,7 @@ export default function App() {
             <DashboardView
               dashboard={dashboard}
               insights={insights}
+              installedBanks={installedBanks}
               period={period}
               onPeriodChange={setPeriod}
               onShiftDate={(dir) => setAnchorDate((cur) => shiftAnchorDate(cur, period, dir))}
@@ -600,12 +614,9 @@ export default function App() {
         </main>
       </div>
 
-      {/* Mobile iPhone Frosted Bottom Tab Bar */}
-      <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t ios-glass px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-        style={{ borderColor: 'var(--ios-separator)' }}
-      >
-        <div className="grid grid-cols-5 gap-1">
+      {/* Mobile Apple Liquid Glass Floating Pill Tab Bar (Images 5-6) */}
+      <nav className="lg:hidden fixed bottom-3.5 inset-x-4 z-30 flex justify-center pointer-events-none">
+        <div className="liquid-pill-nav pointer-events-auto rounded-full px-2 py-1.5 flex items-center gap-1 max-w-md w-full justify-between">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -613,12 +624,14 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors ${
-                  active ? 'text-[#007AFF]' : 'opacity-55'
+                className={`flex items-center justify-center gap-1.5 rounded-full transition-all ios-press ${
+                  active
+                    ? 'bg-white text-[#141418] px-3.5 py-2.5 shadow-md'
+                    : 'px-3 py-2.5 opacity-70 hover:opacity-100'
                 }`}
               >
-                <Icon size={20} strokeWidth={active ? 2.4 : 1.9} />
-                <span className="text-[10px] font-semibold mt-0.5">{item.label}</span>
+                <Icon size={18} strokeWidth={active ? 2.4 : 1.9} />
+                {active && <span className="text-[11px] font-bold">{item.label}</span>}
               </button>
             );
           })}

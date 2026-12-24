@@ -198,7 +198,7 @@ class FinTrackStore extends ChangeNotifier {
   String userEmail = 'dwisunu@fintrack.ai';
   bool isDemoUser = true;
   bool googleConnected = false;
-  bool darkMode = false;
+  bool darkMode = true;
   bool hideBalance = false;
 
   // Dashboard filters

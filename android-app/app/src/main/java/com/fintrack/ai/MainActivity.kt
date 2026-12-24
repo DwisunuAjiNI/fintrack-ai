@@ -149,5 +149,30 @@ class MainActivity : AppCompatActivity() {
                     .apply()
             }
         }
+
+        @JavascriptInterface
+        fun getInstalledBanks(): String {
+            val pm = ctx.packageManager
+            val bankPackages = mapOf(
+                "bank_jago" to listOf("com.jago.digitalBanking"),
+                "livin_mandiri" to listOf("id.bmri.livin"),
+                "bca" to listOf("com.bca", "com.bca.mybca.omni.android"),
+                "bni" to listOf("src.com.bni", "id.bni.wondr"),
+                "bsi" to listOf("com.bsm.activity2", "id.co.bankbsi.byond")
+            )
+            val installed = mutableListOf<String>()
+            for ((bankId, pkgs) in bankPackages) {
+                val found = pkgs.any { pkg ->
+                    try {
+                        pm.getPackageInfo(pkg, 0)
+                        true
+                    } catch (_: Exception) {
+                        false
+                    }
+                }
+                if (found) installed.add("\"$bankId\"")
+            }
+            return "[${installed.joinToString(",")}]"
+        }
     }
 }

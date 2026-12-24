@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Search, Plus, Download, Filter, Mail } from 'lucide-react';
+import { Search, Plus, Download, Mail } from 'lucide-react';
 import { api } from '../utils/api.js';
 import { CategoryIconBadge, BankBadge } from './IconBadge.jsx';
 import { formatRp, formatTime, getDateGroupLabel } from '../utils/format.js';
@@ -16,7 +16,10 @@ export default function TransactionsView({
   const [type, setType] = useState('all');
   const [category, setCategory] = useState('all');
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState({ transactions: [], summary: { total_count: 0, total_income: 0, total_expense: 0 } });
+  const [data, setData] = useState({
+    transactions: [],
+    summary: { total_count: 0, total_income: 0, total_expense: 0 },
+  });
 
   useEffect(() => {
     let active = true;
@@ -57,46 +60,62 @@ export default function TransactionsView({
   }, [data.transactions]);
 
   return (
-    <div className="space-y-4 animate-ios-in">
-      {/* Search & Filters Card */}
-      <div className="ios-card p-4 space-y-3">
+    <div className="space-y-5 animate-ios-in">
+      {/* Liquid Glass Search & Pill Filter Bar */}
+      <div className="ios-card p-4 space-y-3.5">
         <div className="flex flex-col sm:flex-row gap-2.5">
-          {/* iOS Search Bar */}
           <div className="relative flex-1">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 opacity-45" />
+            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 opacity-50" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari merchant, kantong Jago, catatan, atau subjek email..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-2xl text-[14px] ios-input"
+              placeholder="Cari merchant, kantong Jago, atau catatan..."
+              className="w-full pl-11 pr-4 py-2.5 rounded-full text-[14px] ios-input"
             />
           </div>
 
           <div className="flex items-center gap-2">
             <a
               href="/api/export/csv"
-              className="px-3.5 py-2.5 rounded-2xl text-[13px] font-semibold flex items-center gap-1.5 border ios-press"
-              style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
+              className="px-4 py-2.5 rounded-full text-[13px] font-semibold flex items-center gap-1.5 liquid-btn-glass ios-press"
             >
               <Download size={15} /> CSV
             </a>
             <button
               onClick={onOpenNewTx}
-              className="px-4 py-2.5 rounded-2xl text-[13px] font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] flex items-center gap-1.5 shadow-md shadow-blue-500/20 ios-press"
+              className="px-4 py-2.5 rounded-full text-[13px] font-bold liquid-btn-primary flex items-center gap-1.5 ios-press"
             >
               <Plus size={15} strokeWidth={2.5} /> Catat
             </button>
           </div>
         </div>
 
-        {/* Filter Pills Row */}
+        {/* Type Quick Pills (Image 3 style) */}
         <div className="flex flex-wrap items-center gap-2">
-          <Filter size={14} className="opacity-45 mr-0.5" />
+          {[
+            { id: 'all', label: 'Semua' },
+            { id: 'expense', label: 'Pengeluaran' },
+            { id: 'income', label: 'Pemasukan' },
+            { id: 'transfer', label: 'Transfer' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setType(t.id)}
+              className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all ios-press ${
+                type === t.id
+                  ? 'liquid-btn-primary text-white'
+                  : 'liquid-btn-glass opacity-75 hover:opacity-100'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+
           <select
             value={account}
             onChange={(e) => setAccount(e.target.value)}
-            className="px-3 py-1.5 rounded-xl text-[12px] font-semibold ios-input"
+            className="px-3.5 py-1.5 rounded-full text-[12px] font-semibold ios-input"
           >
             <option value="all">Semua Rekening</option>
             {accounts.map((a) => (
@@ -107,20 +126,9 @@ export default function TransactionsView({
           </select>
 
           <select
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            className="px-3 py-1.5 rounded-xl text-[12px] font-semibold ios-input"
-          >
-            <option value="all">Semua Tipe</option>
-            <option value="expense">Pengeluaran</option>
-            <option value="income">Pemasukan</option>
-            <option value="transfer">Transfer</option>
-          </select>
-
-          <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="px-3 py-1.5 rounded-xl text-[12px] font-semibold ios-input"
+            className="px-3.5 py-1.5 rounded-full text-[12px] font-semibold ios-input"
           >
             <option value="all">Semua Kategori</option>
             {categories.map((c) => (
@@ -129,26 +137,26 @@ export default function TransactionsView({
               </option>
             ))}
           </select>
+        </div>
 
-          <div className="ml-auto flex items-center gap-3 text-[12px] tabular-nums">
-            <span style={{ color: 'var(--ios-text-tertiary)' }}>
-              {data.summary.total_count} transaksi
-            </span>
-            <span className="font-semibold text-[#24A148] dark:text-[#30D158]">
-              +{formatRp(data.summary.total_income)}
-            </span>
-            <span className="font-semibold text-[#FF3B30]">
-              -{formatRp(data.summary.total_expense)}
-            </span>
+        {/* Summary Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-[12px] tabular-nums" style={{ borderColor: 'var(--ios-separator)' }}>
+          <span style={{ color: 'var(--ios-text-tertiary)' }}>
+            {data.summary.total_count} transaksi ditemukan
+          </span>
+          <div className="flex items-center gap-3">
+            <span className="font-bold text-[#34D399]">+{formatRp(data.summary.total_income)}</span>
+            <span className="font-bold text-[#F87171]">-{formatRp(data.summary.total_expense)}</span>
           </div>
         </div>
       </div>
 
-      {/* Date-Grouped iOS Inset Transaction List */}
+      {/* Floating Separated Transaction Pill Cards (Image 3 style) */}
       {loading ? (
         <div className="space-y-3">
-          <div className="h-24 ios-card animate-pulse" />
-          <div className="h-36 ios-card animate-pulse" />
+          <div className="h-20 tx-pill-card animate-pulse" />
+          <div className="h-20 tx-pill-card animate-pulse" />
+          <div className="h-20 tx-pill-card animate-pulse" />
         </div>
       ) : grouped.length === 0 ? (
         <div className="ios-card p-12 text-center space-y-2">
@@ -158,46 +166,43 @@ export default function TransactionsView({
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {grouped.map((group) => (
-            <div key={group.label} className="space-y-1.5">
+            <div key={group.label} className="space-y-2.5">
               <div className="flex items-center justify-between px-2">
                 <span className="text-[13px] font-bold" style={{ color: 'var(--ios-text-secondary)' }}>
                   {group.label}
                 </span>
                 <span
-                  className={`text-[12px] font-semibold tabular-nums ${
-                    group.net >= 0 ? 'text-[#24A148] dark:text-[#30D158]' : 'text-[var(--ios-text-tertiary)]'
+                  className={`text-[12px] font-bold tabular-nums ${
+                    group.net >= 0 ? 'text-[#34D399]' : 'text-[var(--ios-text-tertiary)]'
                   }`}
                 >
                   {formatRp(group.net, true)}
                 </span>
               </div>
 
-              <div className="ios-card divide-y overflow-hidden" style={{ borderColor: 'var(--ios-separator)' }}>
+              <div className="space-y-2.5">
                 {group.items.map((tx) => (
                   <button
                     key={tx.id}
                     onClick={() => onSelectTx(tx)}
-                    className="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors text-left ios-press"
+                    className="w-full p-4 tx-pill-card flex items-center justify-between gap-3 text-left ios-press"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <CategoryIconBadge icon={tx.category_icon} color={tx.category_color} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[14px] font-semibold truncate">{tx.merchant}</span>
+                          <span className="text-[14.5px] font-bold truncate">{tx.merchant}</span>
                           {!tx.is_manual && (
-                            <span
-                              title="Terdeteksi otomatis dari Gmail"
-                              className="text-blue-500 shrink-0"
-                            >
+                            <span title="Terdeteksi otomatis dari Gmail" className="text-[#A88DFC] shrink-0">
                               <Mail size={12} />
                             </span>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
                           <BankBadge bankSource={tx.bank_source} size="xs" />
-                          <span className="text-[11px]" style={{ color: 'var(--ios-text-tertiary)' }}>
+                          <span className="text-[11.5px]" style={{ color: 'var(--ios-text-tertiary)' }}>
                             {tx.category_name}
                             {tx.pocket_name ? ` · ${tx.pocket_name}` : ''}
                             {` · ${formatTime(tx.occurred_at)}`}
@@ -208,18 +213,18 @@ export default function TransactionsView({
 
                     <div className="text-right shrink-0">
                       <div
-                        className={`text-[14px] font-bold tabular-nums ${
+                        className={`text-[14.5px] font-extrabold tabular-nums ${
                           tx.type === 'income'
-                            ? 'text-[#24A148] dark:text-[#30D158]'
+                            ? 'text-[#34D399]'
                             : tx.type === 'transfer'
-                            ? 'text-neutral-500'
+                            ? 'text-neutral-400'
                             : ''
                         }`}
                       >
                         {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
                         {formatRp(tx.amount)}
                       </div>
-                      <div className="text-[11px]" style={{ color: 'var(--ios-text-tertiary)' }}>
+                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--ios-text-tertiary)' }}>
                         {tx.payment_method || (tx.is_manual ? 'Manual' : 'Gmail')}
                       </div>
                     </div>

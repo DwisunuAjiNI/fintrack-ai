@@ -82,30 +82,23 @@ export default function AuthScreen({
     <div
       className="min-h-screen flex flex-col justify-between px-4 py-8 sm:py-12 relative overflow-hidden text-white"
       style={{
-        background: 'linear-gradient(160deg, #1A28E2 0%, #1F2EE8 55%, #121DB4 100%)',
+        background: 'radial-gradient(circle at 82% 8%, rgba(168,141,252,0.34) 0%, #0E0E12 48%, #0A0A0D 100%)',
       }}
     >
-      {/* Stylized 3D Globe Glow Accent (matching video onboarding) */}
+      {/* Liquid Glass 3D Lavender Orbs (Images 5-7) */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div
-          className="absolute -top-20 -right-24 w-[360px] h-[360px] sm:w-[460px] sm:h-[460px] rounded-full opacity-90 shadow-2xl"
+          className="absolute -top-24 -right-24 w-[320px] h-[320px] sm:w-[440px] sm:h-[440px] rounded-full blur-[2px] opacity-85"
           style={{
             background:
-              'radial-gradient(circle at 35% 35%, #7DD3FC 0%, #38BDF8 35%, #0284C7 70%, #1D4ED8 100%)',
-            boxShadow: '0 0 90px rgba(96, 165, 250, 0.45)',
+              'radial-gradient(circle at 35% 35%, rgba(216,198,255,0.9) 0%, rgba(168,141,252,0.65) 40%, rgba(76,54,148,0.35) 75%, transparent 100%)',
+            boxShadow: '0 0 120px rgba(168, 141, 252, 0.45)',
           }}
-        >
-          <div
-            className="absolute top-12 left-10 w-36 h-28 rounded-[48%] opacity-90"
-            style={{ background: 'linear-gradient(135deg, #BEF264, #4ADE80, #16A34A)' }}
-          />
-          <div
-            className="absolute bottom-14 right-14 w-44 h-32 rounded-[45%] opacity-90"
-            style={{ background: 'linear-gradient(135deg, #4ADE80, #16A34A)' }}
-          />
-          <div className="absolute top-1/2 -left-6 w-24 h-10 rounded-full bg-white/90 blur-[1px]" />
-          <div className="absolute bottom-12 left-16 w-20 h-8 rounded-full bg-white/85 blur-[1px]" />
-        </div>
+        />
+        <div
+          className="absolute -bottom-28 -left-24 w-[320px] h-[320px] rounded-full blur-[90px] opacity-35"
+          style={{ background: '#A88DFC' }}
+        />
       </div>
 
       {/* Top Bar */}
@@ -130,8 +123,9 @@ export default function AuthScreen({
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 backdrop-blur-md">
             <Sparkles size={12} /> AI Finance Agent · Jago, Livin&apos;, BCA, BNI &amp; BSI
           </div>
-          <h1 className="text-[36px] sm:text-[42px] font-extrabold tracking-tight leading-[1.08] text-white">
-            Smart Finance for Everyday Life.
+          <h1 className="text-[38px] sm:text-[44px] font-extrabold tracking-tight leading-[1.06] text-white">
+            Smart Finance made{' '}
+            <span className="text-[#A88DFC]">simpler</span> than ever.
           </h1>
           <p className="text-[14px] leading-relaxed text-white/80">
             Pantau pemasukan &amp; pengeluaran Bank Jago, Livin&apos;, BCA, BNI, dan BSI secara otomatis di Android, iPhone, &amp; Laptop.
