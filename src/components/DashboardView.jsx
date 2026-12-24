@@ -27,7 +27,7 @@ import {
   ArrowRight,
   Wand2,
 } from 'lucide-react';
-import { CategoryIconBadge, BankBadge } from './IconBadge.jsx';
+import { CategoryIconBadge, BankBadge, BankLogo } from './IconBadge.jsx';
 import PeriodSegmentedControl from './PeriodSegmentedControl.jsx';
 import { formatRp, formatCompactRp, formatShortDate, formatTime } from '../utils/format.js';
 
@@ -327,40 +327,26 @@ export default function DashboardView({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {visibleAccounts.map((acc) => {
             const isSelected = selectedAccount === acc.id;
-            const bankStyles = {
-              bank_jago: { grad: 'linear-gradient(135deg, #F59E0B, #D97706)', code: 'JG' },
-              livin_mandiri: { grad: 'linear-gradient(135deg, #003D79, #0066CC)', code: 'LV' },
-              bca: { grad: 'linear-gradient(135deg, #00529C, #0077D4)', code: 'BCA' },
-              bni: { grad: 'linear-gradient(135deg, #F15A23, #FF7B3A)', code: 'BNI' },
-              bsi: { grad: 'linear-gradient(135deg, #00A39D, #00C4B4)', code: 'BSI' },
-              cash_other: { grad: 'linear-gradient(135deg, #34C759, #10B981)', code: 'RP' },
-            };
-            const st = bankStyles[acc.id] || bankStyles.cash_other;
             return (
               <button
                 key={acc.id}
                 onClick={() => onSelectAccount(isSelected ? 'all' : acc.id)}
                 className={`text-left ios-card p-4 transition-all ios-press relative overflow-hidden ${
-                  isSelected ? 'ring-2 ring-[#007AFF]' : 'hover:border-blue-500/30'
+                  isSelected ? 'ring-2 ring-[#A88DFC]' : 'hover:border-[#A88DFC]/50'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className="w-10 h-10 rounded-[13px] flex items-center justify-center font-extrabold text-[12px] text-white shadow-sm"
-                      style={{ background: st.grad }}
-                    >
-                      {st.code}
-                    </div>
+                  <div className="flex items-center gap-3">
+                    <BankLogo accountId={acc.id} size={44} />
                     <div>
-                      <div className="text-[14px] font-bold tracking-tight">{acc.name}</div>
+                      <div className="text-[14.5px] font-bold tracking-tight">{acc.name}</div>
                       <div className="text-[11px]" style={{ color: 'var(--ios-text-tertiary)' }}>
                         {acc.account_number_hint} · {acc.period_count}x transaksi
                       </div>
                     </div>
                   </div>
                   {isSelected && (
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500">
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#A88DFC]/20 text-[#A88DFC]">
                       Filter
                     </span>
                   )}

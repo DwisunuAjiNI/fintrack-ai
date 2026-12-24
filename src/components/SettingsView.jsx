@@ -368,55 +368,7 @@ export default function SettingsView({
         </div>
       </div>
 
-      {/* 3. Real-Time Bank Notification (Compact — No Long Guides) */}
-      <div className="ios-card p-5 space-y-3.5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-              <BellRing size={19} />
-            </div>
-            <div>
-              <h3 className="text-[16px] font-bold tracking-tight">Pembaca Notifikasi Bank</h3>
-              <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                Catat otomatis uang masuk &amp; keluar real-time dari HP
-              </p>
-            </div>
-          </div>
-          {typeof window !== 'undefined' && window.FinTrackAndroid && (
-            <button
-              type="button"
-              onClick={() => window.FinTrackAndroid.openNotificationSettings?.()}
-              className="px-4 py-2 rounded-full text-[12px] font-bold liquid-btn-primary shrink-0 ios-press"
-            >
-              Atur Izin
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <code className="flex-1 px-3.5 py-2.5 rounded-full text-[11px] font-mono truncate ios-input select-all">
-            {webhookCfg.webhook_url || 'Memuat URL Webhook...'}
-          </code>
-          <button
-            type="button"
-            onClick={copyUrl}
-            className="px-3.5 py-2.5 rounded-full text-[12px] font-bold liquid-btn-primary flex items-center gap-1.5 shrink-0 ios-press"
-          >
-            {copiedUrl ? <Check size={14} /> : <Copy size={14} />}
-            {copiedUrl ? 'Disalin' : 'Salin'}
-          </button>
-          <button
-            type="button"
-            onClick={handleRegenerateWebhook}
-            className="w-9 h-9 rounded-full liquid-btn-glass flex items-center justify-center shrink-0 ios-press"
-            title="Reset Token Webhook"
-          >
-            <RotateCcw size={14} />
-          </button>
-        </div>
-      </div>
-
-      {/* 4. Gemini AI Key & Allocation Targets */}
+      {/* 3. Gemini AI Key & Allocation Targets */}
       <div className="ios-card p-5 space-y-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-[#A88DFC]/15 text-[#A88DFC] flex items-center justify-center">

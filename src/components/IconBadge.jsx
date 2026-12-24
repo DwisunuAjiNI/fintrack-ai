@@ -123,3 +123,163 @@ export function BankBadge({ bankSource, size = 'sm' }) {
     </span>
   );
 }
+
+/**
+ * Authentic-style vector brand emblems for Indonesian banks
+ * (Bank Jago, Livin' by Mandiri, BCA, BNI, BSI, Tunai).
+ */
+export function BankLogo({ accountId, size = 44 }) {
+  const id = String(accountId || '').toLowerCase();
+
+  if (id === 'bank_jago') {
+    return (
+      <div
+        className="rounded-[14px] overflow-hidden shrink-0 shadow-md flex items-center justify-center"
+        style={{ width: size, height: size, background: 'linear-gradient(145deg, #FFB800 0%, #F59E0B 100%)' }}
+      >
+        <svg viewBox="0 0 64 64" width={size} height={size} aria-label="Bank Jago">
+          {/* Jago signature bold lowercase wordmark + smile arc */}
+          <text
+            x="32"
+            y="34"
+            textAnchor="middle"
+            fill="#141418"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            fontWeight="900"
+            fontSize="18"
+            letterSpacing="-0.8"
+          >
+            Jago
+          </text>
+          <path
+            d="M 16 42 Q 32 52 48 42"
+            fill="none"
+            stroke="#141418"
+            strokeWidth="4.2"
+            strokeLinecap="round"
+          />
+          <circle cx="48" cy="18" r="4" fill="#FFFFFF" opacity="0.9" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'livin_mandiri') {
+    return (
+      <div
+        className="rounded-[14px] overflow-hidden shrink-0 shadow-md flex items-center justify-center"
+        style={{ width: size, height: size, background: 'linear-gradient(145deg, #003D79 0%, #005BB5 100%)' }}
+      >
+        <svg viewBox="0 0 64 64" width={size} height={size} aria-label="Livin by Mandiri">
+          {/* Mandiri signature golden sweeping ribbon wave */}
+          <path
+            d="M 8 22 C 20 10, 38 28, 56 15 L 56 22 C 38 35, 20 17, 8 29 Z"
+            fill="#FBBF24"
+          />
+          <text
+            x="32"
+            y="45"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            fontWeight="800"
+            fontSize="16"
+            letterSpacing="-0.5"
+          >
+            livin&apos;
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'bca') {
+    return (
+      <div
+        className="rounded-[14px] overflow-hidden shrink-0 shadow-md flex items-center justify-center"
+        style={{ width: size, height: size, background: 'linear-gradient(145deg, #00529C 0%, #0066CC 100%)' }}
+      >
+        <svg viewBox="0 0 64 64" width={size} height={size} aria-label="BCA">
+          {/* BCA emblem floral diamond + bold BCA */}
+          <path d="M 32 10 L 38 18 L 32 26 L 26 18 Z" fill="#FFFFFF" opacity="0.92" />
+          <path d="M 22 18 L 30 22 L 24 28 Z" fill="#93C5FD" />
+          <path d="M 42 18 L 34 22 L 40 28 Z" fill="#93C5FD" />
+          <text
+            x="32"
+            y="47"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            fontWeight="900"
+            fontSize="17"
+            letterSpacing="0.5"
+          >
+            BCA
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'bni') {
+    return (
+      <div
+        className="rounded-[14px] overflow-hidden shrink-0 shadow-md flex items-center justify-center"
+        style={{ width: size, height: size, background: 'linear-gradient(145deg, #005E6A 0%, #00434C 100%)' }}
+      >
+        <svg viewBox="0 0 64 64" width={size} height={size} aria-label="BNI">
+          <rect x="8" y="42" width="48" height="8" rx="4" fill="#F15A23" />
+          <text
+            x="32"
+            y="34"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            fontWeight="900"
+            fontSize="19"
+            letterSpacing="0.5"
+          >
+            BNI
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'bsi') {
+    return (
+      <div
+        className="rounded-[14px] overflow-hidden shrink-0 shadow-md flex items-center justify-center"
+        style={{ width: size, height: size, background: 'linear-gradient(145deg, #00A39D 0%, #007F7A 100%)' }}
+      >
+        <svg viewBox="0 0 64 64" width={size} height={size} aria-label="BSI">
+          {/* BSI signature golden star */}
+          <path
+            d="M 46 12 L 48.5 17.5 L 54 20 L 48.5 22.5 L 46 28 L 43.5 22.5 L 38 20 L 43.5 17.5 Z"
+            fill="#FBBF24"
+          />
+          <text
+            x="28"
+            y="45"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontFamily="system-ui, -apple-system, sans-serif"
+            fontWeight="900"
+            fontSize="18"
+          >
+            BSI
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="rounded-[14px] overflow-hidden shrink-0 shadow-md flex items-center justify-center text-white"
+      style={{ width: size, height: size, background: 'linear-gradient(145deg, #10B981 0%, #059669 100%)' }}
+    >
+      <Wallet size={20} strokeWidth={2.3} />
+    </div>
+  );
+}

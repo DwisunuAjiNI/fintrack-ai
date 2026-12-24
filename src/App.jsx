@@ -360,34 +360,43 @@ export default function App() {
           </div>
         </div>
 
-        <nav className="flex-1 px-3 py-2 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setTab(item.id)}
-                className={`w-full px-3.5 py-2.5 rounded-full flex items-center gap-3 text-[14px] font-semibold transition-all ios-press ${
-                  active
-                    ? 'liquid-btn-primary text-white'
-                    : 'hover:bg-white/[0.08]'
-                }`}
-              >
-                <Icon size={18} strokeWidth={active ? 2.4 : 2} />
-                <span>{item.label}</span>
-                {item.id === 'agent' && (
-                  <span
-                    className={`ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
-                      active ? 'bg-white/20 text-white' : 'bg-indigo-500/15 text-indigo-500'
-                    }`}
-                  >
-                    AI
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <nav className="flex-1 px-3 py-2">
+          <div className="relative flex flex-col gap-1">
+            {/* Smooth Vertical Sliding Liquid Glass Pill (Image 4) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 right-0 h-11 rounded-full liquid-btn-primary"
+              style={{
+                transform: `translateY(${Math.max(0, NAV_ITEMS.findIndex((n) => n.id === tab)) * 48}px)`,
+                transition: 'transform 360ms cubic-bezier(0.32, 0.72, 0, 1)',
+              }}
+            />
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setTab(item.id)}
+                  className={`relative z-10 w-full h-11 px-3.5 rounded-full flex items-center gap-3 text-[14px] font-semibold transition-colors duration-200 ${
+                    active ? 'text-white' : 'hover:bg-white/[0.12]'
+                  }`}
+                >
+                  <Icon size={18} strokeWidth={active ? 2.4 : 2} />
+                  <span>{item.label}</span>
+                  {item.id === 'agent' && (
+                    <span
+                      className={`ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                        active ? 'bg-white/25 text-white' : 'bg-[#A88DFC]/20 text-[#7C5CFA] dark:text-[#C4B0FF]'
+                      }`}
+                    >
+                      AI
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </nav>
 
         {/* Bottom User Profile + Install + Theme */}
@@ -453,49 +462,20 @@ export default function App() {
             {!isInstalledPwa && (
               <button
                 onClick={() => setInstallModalOpen(true)}
-                className="lg:hidden px-3 py-1.5 rounded-full text-[11px] font-semibold bg-blue-500/12 text-blue-600 dark:text-blue-400 flex items-center gap-1"
+                className="lg:hidden px-3 py-1.5 rounded-full text-[11px] font-semibold liquid-btn-glass flex items-center gap-1"
               >
                 <Download size={12} /> Install
               </button>
             )}
-            <span
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border"
-              style={{ backgroundColor: 'var(--ios-card)', borderColor: 'var(--ios-border)' }}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${gmailConfigured ? 'bg-[#34C759]' : 'bg-amber-400'}`} />
-              {gmailConfigured ? 'Gmail Auto-Tracker ON' : user?.is_demo_user ? 'Mode Demo' : 'Gmail Belum Terhubung'}
-            </span>
             <button
               onClick={() => setDarkMode(!darkMode)}
-              className="lg:hidden w-9 h-9 rounded-full flex items-center justify-center border ios-press"
-              style={{ backgroundColor: 'var(--ios-card)', borderColor: 'var(--ios-border)' }}
+              className="lg:hidden w-9 h-9 rounded-full flex items-center justify-center liquid-btn-glass ios-press"
               aria-label="Toggle theme"
             >
               {darkMode ? <Sun size={16} /> : <Moon size={16} />}
             </button>
           </div>
         </header>
-
-        {/* Native Android Notification Permission Prompt Banner */}
-        {isAndroidNative && !androidNotifEnabled && (
-          <div className="px-4 sm:px-7 pt-4 max-w-[1380px] w-full mx-auto">
-            <div
-              className="px-4 py-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2.5 text-[12px]"
-              style={{ backgroundColor: 'rgba(52, 199, 89, 0.1)', borderColor: 'rgba(52, 199, 89, 0.3)' }}
-            >
-              <span>
-                <strong>Aktifkan Pembaca Notifikasi Bank</strong> agar uang masuk &amp; keluar <strong>Livin&apos;</strong> &amp;{' '}
-                <strong>Bank Jago</strong> tercatat 100% otomatis real-time!
-              </span>
-              <button
-                onClick={() => window.FinTrackAndroid?.openNotificationSettings?.()}
-                className="px-3.5 py-1.5 rounded-full bg-[#34C759] text-white font-bold text-[11px] ios-press"
-              >
-                Aktifkan Sekarang
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Demo Mode Upgrade Banner */}
         {user?.is_demo_user && (

@@ -90,15 +90,7 @@ export default function AgentView({
               <Sparkles size={19} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-[16px] font-bold tracking-tight">FinTrack AI Agent</h3>
-                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">
-                  {geminiConfigured ? 'Gemini Flash + SQLite' : 'Smart Local AI'}
-                </span>
-              </div>
-              <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                Tanya kondisi keuangan atau catat transaksi cepat lewat chat
-              </p>
+              <h3 className="text-[16px] font-bold tracking-tight">FinTrack AI Agent</h3>
             </div>
           </div>
 

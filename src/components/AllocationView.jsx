@@ -209,26 +209,43 @@ export default function AllocationView({
                 Ketuk ikon pensil untuk atur batas budget bulanan
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {[
+            {(() => {
+              const catTabs = [
                 { id: 'all', label: 'Semua' },
                 { id: 'needs', label: 'Kebutuhan' },
                 { id: 'wants', label: 'Gaya Hidup' },
                 { id: 'savings', label: 'Tabungan' },
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  onClick={() => setFilterGroup(f.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all ios-press ${
-                    filterGroup === f.id
-                      ? 'liquid-btn-primary text-white'
-                      : 'liquid-btn-glass opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+              ];
+              const activeCatIdx = Math.max(0, catTabs.findIndex((f) => f.id === filterGroup));
+              return (
+                <div className="relative ios-segmented grid grid-cols-4 p-1 w-full sm:w-[330px] select-none">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full ios-segmented-active"
+                    style={{
+                      width: 'calc((100% - 8px) / 4)',
+                      transform: `translateX(${activeCatIdx * 100}%)`,
+                      transition: 'transform 360ms cubic-bezier(0.32, 0.72, 0, 1)',
+                    }}
+                  />
+                  {catTabs.map((f) => {
+                    const active = filterGroup === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setFilterGroup(f.id)}
+                        className={`relative z-10 py-1.5 px-2 rounded-full text-[11.5px] font-bold transition-colors duration-200 ${
+                          active ? 'text-white' : 'opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
 
           <div className="space-y-2.5">

@@ -212,14 +212,18 @@ export async function askFinanceAgent(userId, userMessage) {
     getDashboardData(userId, { period: 'day' }),
   ]);
 
-  const geminiKey = (await getUserSetting(userId, 'gemini_api_key', '')) || (await getAppConfig('gemini_api_key', ''));
+  const geminiKey =
+    (await getUserSetting(userId, 'gemini_api_key', '')) ||
+    (await getAppConfig('gemini_api_key', '')) ||
+    process.env.GEMINI_API_KEY ||
+    '';
   let reply = '';
 
   if (geminiKey) {
     reply = await tryGeminiChat(userId, text, { dayData, weekData, monthData }, geminiKey);
   }
   if (!reply) {
-    reply = buildLocalIntelligentReply(text, { dayData, weekData, monthData });
+    reply = buildLocalIntelligentReply(text, { dayData, weekData, monthData }, Boolean(geminiKey));
   }
 
   await execute('INSERT INTO ai_chat_history (user_id, role, content, created_at) VALUES (?, ?, ?, ?)', [
@@ -263,10 +267,13 @@ async function tryGeminiChat(userId, userMessage, { dayData, weekData, monthData
       await queryAll('SELECT role, content FROM ai_chat_history WHERE user_id = ? ORDER BY id DESC LIMIT 6', [userId])
     ).reverse();
 
-    const systemPrompt = `Kamu adalah FinTrack AI, asisten keuangan pribadi bergaya ramah, ringkas, dan cerdas (bahasa Indonesia).
-Gunakan HANYA data keuangan aktual pengguna berikut (dalam Rupiah):
+    const systemPrompt = `Kamu adalah FinTrack AI, asisten keuangan pribadi yang sangat cerdas, natural, dan ramah (bahasa Indonesia santai tapi profesional).
+Aturan penting:
+1. Jawab PERTANYAAN PENGGUNA secara langsung dan relevan — jangan memaksakan ringkasan keuangan kalau pengguna hanya menyapa, bertanya kemampuanmu, atau bertanya topik umum.
+2. Kalau pengguna bertanya soal keuangannya (pengeluaran, pemasukan, saldo, bank, alokasi, budget, merchant, saran hemat), gunakan data aktual berikut secara akurat (dalam Rupiah):
 ${JSON.stringify(context)}
-Jawab rapi dengan bullet point dan berikan 1 saran konkret.`;
+3. Jika pengguna bertanya "kamu bisa apa aja", jelaskan secara jelas kemampuanmu: analisis pengeluaran/pemasukan harian-tahunan, perbandingan antar bank (Bank Jago, Livin' Mandiri, BCA, BNI, BSI), cek kesehatan alokasi 50/30/20 & budget, saran penghematan personal, serta catat transaksi cepat lewat chat (misal: "beli kopi 38rb jago").
+4. Jawab singkat, jelas, dan langsung ke inti.`;
 
     const contents = [
       ...recentHistory.slice(0, -1).map((m) => ({
@@ -276,33 +283,70 @@ Jawab rapi dengan bullet point dan berikan 1 saran konkret.`;
       { role: 'user', parts: [{ text: userMessage }] },
     ];
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents,
-          generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
-        }),
-      }
-    );
-
-    if (!res.ok) return '';
-    const json = await res.json();
-    return json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    for (const model of models) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig: { temperature: 0.6, maxOutputTokens: 900 },
+          }),
+        }
+      );
+      if (!res.ok) continue;
+      const json = await res.json();
+      const out = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (out) return out;
+    }
+    return '';
   } catch {
     return '';
   }
 }
 
-function buildLocalIntelligentReply(text, { dayData, weekData, monthData }) {
-  const q = text.toLowerCase();
+function buildLocalIntelligentReply(text, { dayData, weekData, monthData }, hasGeminiKey = false) {
+  const q = text.toLowerCase().trim();
+
+  // Natural conversational intents (so it never dumps a random summary!)
+  if (/^(halo|hai|hello|hi|pagi|siang|sore|malam|hey|p)\b/i.test(q)) {
+    return 'Halo! Ada yang bisa aku bantu soal keuanganmu hari ini? Kamu bisa tanya pengeluaran terbesar, bandingkan transaksi antar bank, cek alokasi 50/30/20, atau langsung catat transaksi (misal: `beli kopi 38rb jago`).';
+  }
+
+  if (q.includes('bisa apa') || q.includes('fitur') || q.includes('siapa kamu') || q.includes('help') || q.includes('bantuan')) {
+    return [
+      'Aku **FinTrack AI**, asisten keuangan pribadimu! Ini yang bisa aku bantu:',
+      '• **Analisis Pengeluaran & Pemasukan** harian, mingguan, hingga bulanan.',
+      '• **Bandingkan Rekening** (Bank Jago, Livin\' by Mandiri, BCA, BNI, BSI).',
+      '• **Cek Kesehatan Alokasi 50/30/20** dan kategori yang mendekati batas budget.',
+      '• **Cari Pengeluaran Terbesar & Tips Hemat** berdasarkan merchant terbesarmu.',
+      '• **Catat Transaksi Cepat lewat Chat** — cukup ketik misal: `beli kopi 38rb jago` atau `masuk 5jt mandiri gaji`.',
+      !hasGeminiKey ? '\n💡 *Tips:* Masukkan **Gemini API Key** (gratis dari Google AI Studio) di menu **Pengaturan** atau env `GEMINI_API_KEY` di Vercel supaya aku bisa ngobrol lebih fleksibel dan pintar dengan Gemini 2.5 Flash!' : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  if (/^(makasih|terima kasih|thanks|thank you|oke|ok|sip|mantap)\b/i.test(q)) {
+    return 'Sama-sama! Kalau butuh cek pengeluaran, budget, atau mau catat transaksi lagi, tinggal chat aku aja ya.';
+  }
+
   const isToday = q.includes('hari ini') || q.includes('harian') || q.includes('today');
   const isWeek = q.includes('minggu') || q.includes('pekan') || q.includes('week');
   const active = isToday ? dayData : isWeek ? weekData : monthData;
   const periodWord = isToday ? 'hari ini' : isWeek ? 'minggu ini' : `bulan ${monthData.period.label}`;
+
+  if (q.includes('terakhir') || q.includes('terbaru') || q.includes('barusan')) {
+    const recent = active.recent_transactions.slice(0, 5);
+    if (!recent.length) return `Belum ada transaksi tercatat di ${periodWord}.`;
+    return [
+      `5 transaksi terakhir kamu (${periodWord}):`,
+      ...recent.map((t, i) => `${i + 1}. **${t.merchant}** — ${t.type === 'income' ? '+' : '-'}${rp(t.amount)} (${t.bank_source})`),
+    ].join('\n');
+  }
 
   if (q.includes('jago') || q.includes('livin') || q.includes('mandiri') || q.includes('bank')) {
     const jago = active.accounts.find((a) => a.id === 'bank_jago');

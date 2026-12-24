@@ -91,31 +91,50 @@ export default function TransactionsView({
           </div>
         </div>
 
-        {/* Type Quick Pills (Image 3 style) */}
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: 'all', label: 'Semua' },
-            { id: 'expense', label: 'Pengeluaran' },
-            { id: 'income', label: 'Pemasukan' },
-            { id: 'transfer', label: 'Transfer' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setType(t.id)}
-              className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-all ios-press ${
-                type === t.id
-                  ? 'liquid-btn-primary text-white'
-                  : 'liquid-btn-glass opacity-75 hover:opacity-100'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        {/* Smooth Sliding Type Filter Pills (Image 6) */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {(() => {
+            const typeTabs = [
+              { id: 'all', label: 'Semua' },
+              { id: 'expense', label: 'Pengeluaran' },
+              { id: 'income', label: 'Pemasukan' },
+              { id: 'transfer', label: 'Transfer' },
+            ];
+            const activeTypeIdx = Math.max(0, typeTabs.findIndex((t) => t.id === type));
+            return (
+              <div className="relative ios-segmented grid grid-cols-4 p-1 w-full sm:w-[370px] select-none">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full ios-segmented-active"
+                  style={{
+                    width: 'calc((100% - 8px) / 4)',
+                    transform: `translateX(${activeTypeIdx * 100}%)`,
+                    transition: 'transform 360ms cubic-bezier(0.32, 0.72, 0, 1)',
+                  }}
+                />
+                {typeTabs.map((t) => {
+                  const active = type === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setType(t.id)}
+                      className={`relative z-10 py-1.5 px-2 rounded-full text-[12px] font-bold transition-colors duration-200 ${
+                        active ? 'text-white' : 'opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
 
           <select
             value={account}
             onChange={(e) => setAccount(e.target.value)}
-            className="px-3.5 py-1.5 rounded-full text-[12px] font-semibold ios-input"
+            className="px-3.5 py-2 rounded-full text-[12px] font-semibold ios-input"
           >
             <option value="all">Semua Rekening</option>
             {accounts.map((a) => (
@@ -128,7 +147,7 @@ export default function TransactionsView({
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="px-3.5 py-1.5 rounded-full text-[12px] font-semibold ios-input"
+            className="px-3.5 py-2 rounded-full text-[12px] font-semibold ios-input"
           >
             <option value="all">Semua Kategori</option>
             {categories.map((c) => (
