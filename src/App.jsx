@@ -666,33 +666,10 @@ export default function App() {
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation with Elevated Center Purple + FAB (Image 1 reference) */}
-      <nav className="lg:hidden fixed bottom-3 inset-x-3.5 z-30 flex justify-center pointer-events-none pb-[env(safe-area-inset-bottom)]">
-        <div className="liquid-pill-nav pointer-events-auto rounded-[28px] px-2 py-1.5 grid grid-cols-5 items-center max-w-md w-full">
-          {[
-            translatedNav[0], // Ringkasan
-            translatedNav[1], // Alokasi
-            null,             // Center + Catat FAB
-            translatedNav[2], // Transaksi
-            translatedNav[4], // Pengaturan
-          ].map((item, idx) => {
-            if (!item) {
-              return (
-                <div key="fab-add" className="flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingTx(null);
-                      setTxModalOpen(true);
-                    }}
-                    aria-label={t(language, 'add_tx')}
-                    className="w-[50px] h-[50px] -mt-6 rounded-full liquid-btn-primary text-white flex items-center justify-center shadow-xl ios-press ring-4 ring-white/40 dark:ring-[#0A1024]/70"
-                  >
-                    <Plus size={24} strokeWidth={2.6} />
-                  </button>
-                </div>
-              );
-            }
+      {/* Mobile Apple Liquid Glass Floating Pill Tab Bar */}
+      <nav className="lg:hidden fixed bottom-3.5 inset-x-4 z-30 flex justify-center pointer-events-none pb-[env(safe-area-inset-bottom)]">
+        <div className="liquid-pill-nav pointer-events-auto rounded-full px-2 py-1.5 flex items-center gap-1 max-w-md w-full justify-between">
+          {translatedNav.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
             return (
@@ -700,14 +677,14 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all ios-press ${
-                  active ? 'text-[#7C5CFA] dark:text-[#C4B0FF]' : 'opacity-65 hover:opacity-100'
+                className={`flex items-center justify-center gap-1.5 rounded-full transition-all ios-press ${
+                  active
+                    ? 'bg-white text-[#141418] px-3.5 py-2.5 shadow-md'
+                    : 'px-3 py-2.5 opacity-70 hover:opacity-100'
                 }`}
               >
-                <Icon size={20} strokeWidth={active ? 2.4 : 1.9} />
-                <span className="text-[10.5px] font-bold mt-0.5 leading-none truncate max-w-[64px]">
-                  {item.label}
-                </span>
+                <Icon size={18} strokeWidth={active ? 2.4 : 1.9} />
+                {active && <span className="text-[11px] font-bold">{item.label}</span>}
               </button>
             );
           })}

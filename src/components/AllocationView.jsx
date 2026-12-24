@@ -161,8 +161,8 @@ export default function AllocationView({
           </div>
         </div>
 
-        {/* 3 Liquid Glass Pillar Cards (Horizontal swipe on mobile, 3-col grid on tablet/desktop) */}
-        <div className="lg:col-span-8 flex overflow-x-auto no-scrollbar gap-3 pb-1 sm:grid sm:grid-cols-3 sm:gap-4">
+        {/* 3 Liquid Glass Pillar Cards */}
+        <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
           {allocation.groups.map((g) => {
             const targetAmt = Number(g.target_amount || 0);
             const displayPct = isLimitBasis
@@ -177,7 +177,7 @@ export default function AllocationView({
             const isHealthySavings = g.id === 'savings' && g.pct >= g.target_pct;
 
             return (
-              <div key={g.id} className="min-w-[215px] sm:min-w-0 shrink-0 sm:shrink ios-card p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+              <div key={g.id} className="ios-card p-4 sm:p-5 flex flex-col justify-between gap-3.5">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span

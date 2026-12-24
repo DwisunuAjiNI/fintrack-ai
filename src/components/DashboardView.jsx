@@ -192,9 +192,19 @@ export default function DashboardView({
             <div className="text-[30px] font-extrabold tracking-tight tabular-nums leading-tight mt-1">
               {formatRp(summary.total_balance)}
             </div>
-            <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/18 border border-white/25 text-[11.5px] font-semibold tabular-nums">
-              <span>{language === 'en' ? 'Net Cashflow' : 'Cashflow'}:</span>
-              <span className="font-extrabold">{formatRp(summary.net_cashflow, true)}</span>
+            <div className="mt-2.5 flex items-center justify-center gap-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/18 border border-white/25 text-[11.5px] font-semibold tabular-nums">
+                <span>{language === 'en' ? 'Net' : 'Cashflow'}:</span>
+                <span className="font-extrabold">{formatRp(summary.net_cashflow, true)}</span>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenNewTx}
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white text-[#7C5CFA] text-[11.5px] font-extrabold shadow-sm ios-press"
+              >
+                <Plus size={13} strokeWidth={2.8} />
+                <span>{language === 'en' ? 'Add' : 'Catat'}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -591,14 +601,14 @@ export default function DashboardView({
             )}
           </div>
         </div>
-        <div className="flex overflow-x-auto no-scrollbar gap-3 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
           {visibleAccounts.map((acc) => {
             const isSelected = selectedAccount === acc.id;
             return (
               <button
                 key={acc.id}
                 onClick={() => onSelectAccount(isSelected ? 'all' : acc.id)}
-                className={`min-w-[215px] sm:min-w-0 shrink-0 sm:shrink text-left ios-card p-3.5 sm:p-4 transition-all ios-press relative overflow-hidden ${
+                className={`text-left ios-card p-4 transition-all ios-press relative overflow-hidden ${
                   isSelected ? 'ring-2 ring-[#A88DFC]' : 'hover:border-[#A88DFC]/50'
                 }`}
               >
