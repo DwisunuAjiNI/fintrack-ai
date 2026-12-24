@@ -45,6 +45,7 @@ export default function DashboardView({
   dashboard,
   insights = [],
   installedBanks = null,
+  language = 'id',
   period,
   onPeriodChange,
   onShiftDate,
@@ -116,6 +117,7 @@ export default function DashboardView({
         <PeriodSegmentedControl
           value={period}
           onChange={onPeriodChange}
+          language={language}
           className="w-full lg:w-[370px]"
         />
 

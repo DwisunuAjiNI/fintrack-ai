@@ -14,6 +14,7 @@ const PERIODS = [
 
 export default function AllocationView({
   dashboard,
+  language = 'id',
   period,
   onPeriodChange,
   onShiftDate,
@@ -48,6 +49,7 @@ export default function AllocationView({
         <PeriodSegmentedControl
           value={period}
           onChange={onPeriodChange}
+          language={language}
           className="w-full sm:w-[360px]"
         />
 

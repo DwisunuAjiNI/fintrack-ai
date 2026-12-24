@@ -1,16 +1,17 @@
 import React from 'react';
+import { t } from '../utils/i18n.js';
 
 const PERIODS = [
-  { id: 'day', label: 'Harian' },
-  { id: 'week', label: 'Mingguan' },
-  { id: 'month', label: 'Bulanan' },
-  { id: 'year', label: 'Tahunan' },
+  { id: 'day', key: 'period_day' },
+  { id: 'week', key: 'period_week' },
+  { id: 'month', key: 'period_month' },
+  { id: 'year', key: 'period_year' },
 ];
 
 /**
  * Smooth spring-sliding segmented control inspired by the reference video.
  */
-export default function PeriodSegmentedControl({ value, onChange, className = '' }) {
+export default function PeriodSegmentedControl({ value, onChange, language = 'id', className = '' }) {
   const activeIndex = Math.max(
     0,
     PERIODS.findIndex((p) => p.id === value)
@@ -45,7 +46,7 @@ export default function PeriodSegmentedControl({ value, onChange, className = ''
               active ? 'text-white' : 'opacity-70 hover:opacity-100'
             }`}
           >
-            {p.label}
+            {t(language, p.key)}
           </button>
         );
       })}

@@ -13,8 +13,10 @@ import {
   LogOut,
 } from 'lucide-react';
 import { api } from './utils/api.js';
+import { t } from './utils/i18n.js';
 import { toInputDate, shiftAnchorDate } from './utils/format.js';
 import AuthScreen from './components/AuthScreen.jsx';
+import LanguagePickerModal from './components/LanguagePickerModal.jsx';
 import InstallModal from './components/InstallModal.jsx';
 import DashboardView from './components/DashboardView.jsx';
 import AllocationView from './components/AllocationView.jsx';
@@ -58,6 +60,8 @@ export default function App() {
     return saved === null ? true : saved === 'dark';
   });
   const [installedBanks, setInstalledBanks] = useState(null);
+  const [language, setLanguage] = useState(() => localStorage.getItem('fintrack_lang') || 'id');
+  const [needsLanguagePick, setNeedsLanguagePick] = useState(() => !localStorage.getItem('fintrack_lang'));
 
   // Modals
   const [txModalOpen, setTxModalOpen] = useState(false);
@@ -157,7 +161,13 @@ export default function App() {
     ]);
     setCategories(catRes.categories || []);
     setAccounts(accRes.accounts || []);
-    setSettings(setRes.settings || {});
+    const loadedSettings = setRes.settings || {};
+    setSettings(loadedSettings);
+    if (loadedSettings.language && !localStorage.getItem('fintrack_lang')) {
+      setLanguage(loadedSettings.language);
+      localStorage.setItem('fintrack_lang', loadedSettings.language);
+      setNeedsLanguagePick(false);
+    }
   }, []);
 
   const loadDashboard = useCallback(async () => {
@@ -207,7 +217,10 @@ export default function App() {
       if (authError) {
         showToast(authError, 'error');
       } else if (googleSuccess && me?.authenticated) {
-        showToast(`Selamat datang, ${me.user.name}! FinTrack AI siap melacak keuanganmu.`, 'success');
+        if (!localStorage.getItem('fintrack_lang')) {
+          setNeedsLanguagePick(true);
+        }
+        showToast(`Selamat datang, ${me.user.name}!`, 'success');
       }
     });
   }, []);
@@ -245,11 +258,28 @@ export default function App() {
     showToast('Masuk ke Mode Demo! Semua data terisolasi khusus untuk sesi kamu.', 'success');
   }
 
+  async function handleLanguageChange(nextLang, fromOnboarding = false) {
+    setLanguage(nextLang);
+    localStorage.setItem('fintrack_lang', nextLang);
+    if (fromOnboarding) setNeedsLanguagePick(false);
+    try {
+      await api.updateSettings({ language: nextLang });
+    } catch {
+      // ignore if offline
+    }
+    showToast(
+      nextLang === 'en' ? 'Language switched to English.' : 'Bahasa diubah ke Bahasa Indonesia.',
+      'success'
+    );
+  }
+
   async function handleLogout() {
     await api.logout();
+    localStorage.removeItem('fintrack_lang');
+    setNeedsLanguagePick(true);
     setDashboard(null);
     setAuthState((prev) => ({ ...prev, authenticated: false, user: null }));
-    showToast('Kamu sudah keluar dari akun.', 'info');
+    showToast(language === 'en' ? 'Signed out.' : 'Kamu sudah keluar dari akun.', 'info');
   }
 
   async function handleRunDemo() {
@@ -346,12 +376,25 @@ export default function App() {
     );
   }
 
+  if (needsLanguagePick) {
+    return (
+      <LanguagePickerModal
+        initialLang={language}
+        onSelect={(chosen) => handleLanguageChange(chosen, true)}
+      />
+    );
+  }
+
   const user = authState.user;
   const gmailConfigured = Boolean(
     user?.google_connected || (settings?.gmail_email && settings?.gmail_app_password_configured)
   );
   const geminiConfigured = Boolean(settings?.gemini_api_key_configured);
-  const pageTitle = NAV_ITEMS.find((n) => n.id === tab)?.label || 'Ringkasan';
+  const translatedNav = NAV_ITEMS.map((item) => ({
+    ...item,
+    label: t(language, `nav_${item.id}`),
+  }));
+  const pageTitle = translatedNav.find((n) => n.id === tab)?.label || t(language, 'nav_dashboard');
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row relative">
@@ -377,7 +420,7 @@ export default function App() {
                 transition: 'transform 360ms cubic-bezier(0.32, 0.72, 0, 1)',
               }}
             />
-            {NAV_ITEMS.map((item) => {
+            {translatedNav.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
               return (
@@ -447,7 +490,7 @@ export default function App() {
             className="w-full py-1.5 px-3 rounded-xl text-[12px] font-semibold flex items-center justify-center gap-2 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
           >
             {darkMode ? <Sun size={14} /> : <Moon size={14} />}
-            {darkMode ? 'Mode Terang' : 'Mode Gelap'}
+            {darkMode ? t(language, 'light_mode') : t(language, 'dark_mode')}
           </button>
         </div>
       </aside>
@@ -516,6 +559,7 @@ export default function App() {
               dashboard={dashboard}
               insights={insights}
               installedBanks={installedBanks}
+              language={language}
               period={period}
               onPeriodChange={setPeriod}
               onShiftDate={(dir) => setAnchorDate((cur) => shiftAnchorDate(cur, period, dir))}
@@ -542,6 +586,7 @@ export default function App() {
           {tab === 'allocation' && (
             <AllocationView
               dashboard={dashboard}
+              language={language}
               period={period}
               onPeriodChange={setPeriod}
               onShiftDate={(dir) => setAnchorDate((cur) => shiftAnchorDate(cur, period, dir))}
@@ -585,6 +630,8 @@ export default function App() {
               settings={settings}
               accounts={accounts}
               darkMode={darkMode}
+              language={language}
+              onLanguageChange={(l) => handleLanguageChange(l, false)}
               onToggleDarkMode={() => setDarkMode(!darkMode)}
               onSettingsSaved={async () => {
                 await checkAuth();
@@ -604,7 +651,7 @@ export default function App() {
       {/* Mobile Apple Liquid Glass Floating Pill Tab Bar (Images 5-6) */}
       <nav className="lg:hidden fixed bottom-3.5 inset-x-4 z-30 flex justify-center pointer-events-none">
         <div className="liquid-pill-nav pointer-events-auto rounded-full px-2 py-1.5 flex items-center gap-1 max-w-md w-full justify-between">
-          {NAV_ITEMS.map((item) => {
+          {translatedNav.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
             return (

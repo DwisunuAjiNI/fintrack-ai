@@ -17,8 +17,10 @@ import {
   Copy,
   Check,
   RotateCcw,
+  Globe,
 } from 'lucide-react';
 import { api } from '../utils/api.js';
+import { t } from '../utils/i18n.js';
 
 function GoogleLogo() {
   return (
@@ -48,6 +50,8 @@ export default function SettingsView({
   googleOAuthReady,
   settings,
   darkMode,
+  language = 'id',
+  onLanguageChange,
   onToggleDarkMode,
   onSettingsSaved,
   onSyncGmail,
@@ -453,17 +457,61 @@ export default function SettingsView({
         </div>
       </div>
 
-      {/* 5. Liquid Glass Theme Toggle & Save */}
+      {/* 5. Language Switcher, Liquid Glass Theme Toggle & Save */}
       <div className="ios-card p-5 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full liquid-btn-glass flex items-center justify-center">
+              <Globe size={16} className="text-[#A88DFC]" />
+            </div>
+            <div>
+              <div className="text-[14px] font-bold">{t(language, 'app_language')}</div>
+              <div className="text-[11.5px]" style={{ color: 'var(--ios-text-tertiary)' }}>
+                {t(language, 'app_language_desc')}
+              </div>
+            </div>
+          </div>
+
+          <div className="relative ios-segmented grid grid-cols-2 p-1 w-full sm:w-[230px] select-none">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full ios-segmented-active"
+              style={{
+                width: 'calc((100% - 8px) / 2)',
+                transform: `translateX(${language === 'en' ? '100%' : '0%'})`,
+                transition: 'transform 360ms cubic-bezier(0.32, 0.72, 0, 1)',
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => onLanguageChange?.('id')}
+              className={`relative z-10 py-1.5 px-2 rounded-full text-[12px] font-bold transition-colors ${
+                language === 'id' ? 'text-white' : 'opacity-70 hover:opacity-100'
+              }`}
+            >
+              🇮🇩 Indonesia
+            </button>
+            <button
+              type="button"
+              onClick={() => onLanguageChange?.('en')}
+              className={`relative z-10 py-1.5 px-2 rounded-full text-[12px] font-bold transition-colors ${
+                language === 'en' ? 'text-white' : 'opacity-70 hover:opacity-100'
+              }`}
+            >
+              🇬🇧 English
+            </button>
+          </div>
+        </div>
+
+        <div className="pt-3 border-t flex items-center justify-between" style={{ borderColor: 'var(--ios-separator)' }}>
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full liquid-btn-glass flex items-center justify-center">
               {darkMode ? <Moon size={16} className="text-[#A88DFC]" /> : <Sun size={16} className="text-amber-400" />}
             </div>
             <div>
-              <div className="text-[14px] font-bold">Tampilan Gelap</div>
+              <div className="text-[14px] font-bold">{t(language, 'dark_appearance')}</div>
               <div className="text-[11.5px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                Nuansa Liquid Glass gelap dengan aksen lavender
+                {t(language, 'dark_appearance_desc')}
               </div>
             </div>
           </div>

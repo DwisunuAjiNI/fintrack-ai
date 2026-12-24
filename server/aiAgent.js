@@ -217,10 +217,11 @@ export async function askFinanceAgent(userId, userMessage) {
     (await getAppConfig('gemini_api_key', '')) ||
     process.env.GEMINI_API_KEY ||
     '';
+  const userLang = (await getUserSetting(userId, 'language', 'id')) || 'id';
   let reply = '';
 
   if (geminiKey) {
-    reply = await tryGeminiChat(userId, text, { dayData, weekData, monthData }, geminiKey);
+    reply = await tryGeminiChat(userId, text, { dayData, weekData, monthData }, geminiKey, userLang);
   }
   if (!reply) {
     reply = buildLocalIntelligentReply(text, { dayData, weekData, monthData }, Boolean(geminiKey));
@@ -235,7 +236,7 @@ export async function askFinanceAgent(userId, userMessage) {
   return { reply };
 }
 
-async function tryGeminiChat(userId, userMessage, { dayData, weekData, monthData }, apiKey) {
+async function tryGeminiChat(userId, userMessage, { dayData, weekData, monthData }, apiKey, userLang = 'id') {
   try {
     const context = {
       hari_ini: {
@@ -267,7 +268,13 @@ async function tryGeminiChat(userId, userMessage, { dayData, weekData, monthData
       await queryAll('SELECT role, content FROM ai_chat_history WHERE user_id = ? ORDER BY id DESC LIMIT 6', [userId])
     ).reverse();
 
-    const systemPrompt = `Kamu adalah FinTrack AI, asisten keuangan pribadi yang sangat cerdas, natural, dan ramah (bahasa Indonesia santai tapi profesional).
+    const langDirective =
+      userLang === 'en'
+        ? 'Respond in clear, friendly, natural English.'
+        : 'Respond in natural, friendly Indonesian (bahasa Indonesia santai tapi profesional).';
+
+    const systemPrompt = `Kamu adalah FinTrack AI, asisten keuangan pribadi yang sangat cerdas, natural, dan ramah.
+${langDirective}
 Aturan penting:
 1. Jawab PERTANYAAN PENGGUNA secara langsung dan relevan — jangan memaksakan ringkasan keuangan kalau pengguna hanya menyapa, bertanya kemampuanmu, atau bertanya topik umum.
 2. Kalau pengguna bertanya soal keuangannya (pengeluaran, pemasukan, saldo, bank, alokasi, budget, merchant, saran hemat), gunakan data aktual berikut secara akurat (dalam Rupiah):
