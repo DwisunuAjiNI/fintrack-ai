@@ -283,7 +283,7 @@ ${JSON.stringify(context)}
       { role: 'user', parts: [{ text: userMessage }] },
     ];
 
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
     for (const model of models) {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -332,6 +332,41 @@ function buildLocalIntelligentReply(text, { dayData, weekData, monthData }, hasG
 
   if (/^(makasih|terima kasih|thanks|thank you|oke|ok|sip|mantap)\b/i.test(q)) {
     return 'Sama-sama! Kalau butuh cek pengeluaran, budget, atau mau catat transaksi lagi, tinggal chat aku aja ya.';
+  }
+
+  // General financial education questions (BEFORE personal data keyword triggers!)
+  const isKnowledgeQuestion =
+    /(apa itu|apa yang kamu ketahui|jelaskan|pengertian|cara mulai|tips belajar|bedanya|perbedaan|gimana cara)/i.test(q);
+
+  if (isKnowledgeQuestion && (q.includes('investasi') || q.includes('reksadana') || q.includes('saham') || q.includes('obligasi') || q.includes('emas'))) {
+    return [
+      '**Investasi** adalah menempatkan dana pada aset produktif agar nilainya bertumbuh di atas inflasi dalam jangka menengah–panjang.',
+      '',
+      '**Instrumen populer untuk pemula di Indonesia:**',
+      '• **Reksadana Pasar Uang (RDPU):** Risiko paling rendah, likuid, cocok untuk dana darurat atau tujuan < 1 tahun (return ~4–6%/tahun).',
+      '• **Obligasi Negara (SBN / ORI / SBR):** Dijamin pemerintah, kupon rutin tiap bulan (~6–6.5%/tahun).',
+      '• **Reksadana Pendapatan Tetap / Campuran:** Cocok untuk target 2–5 tahun.',
+      '• **Saham & Reksadana Saham:** Potensi return tertinggi untuk jangka panjang (> 5 tahun), tapi fluktuasinya tinggi.',
+      '• **Emas:** Cocok untuk lindung nilai (hedging) terhadap inflasi jangka panjang.',
+      '',
+      '**Prinsip dasar:** Siapkan dulu dana darurat (3–6x pengeluaran bulanan), gunakan uang dingin, dan diversifikasi sesuai profil risiko.',
+      !hasGeminiKey ? '\n💡 *Ingin jawaban AI bebas untuk pertanyaan apa saja?* Tambahkan **Gemini API Key** (gratis) di menu **Pengaturan → Profil, Alokasi & AI Key**.' : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  if (isKnowledgeQuestion && (q.includes('dana darurat') || q.includes('emergency'))) {
+    return [
+      '**Dana Darurat** adalah tabungan khusus yang hanya dipakai saat kondisi mendesak (PHK, sakit, perbaikan mendadak).',
+      '• **Lajang:** Idealnya 3–6x pengeluaran bulanan.',
+      '• **Menikah / punya tanggungan:** Idealnya 6–12x pengeluaran bulanan.',
+      '• **Tempat simpan ideal:** Rekening terpisah berbunga tinggi (seperti Kantong Bank Jago) atau Reksadana Pasar Uang yang cair cepat.',
+    ].join('\n');
+  }
+
+  if (isKnowledgeQuestion && q.includes('inflasi')) {
+    return '**Inflasi** adalah kenaikan harga barang dan jasa secara umum dari waktu ke waktu yang menurunkan daya beli uang. Jika inflasi 3–4%/tahun, uang yang hanya diam di tabungan biasa nilainya akan tergerus — itulah mengapa menyisihkan dana ke instrumen investasi sangat penting.';
   }
 
   const isToday = q.includes('hari ini') || q.includes('harian') || q.includes('today');

@@ -158,7 +158,9 @@ class MainActivity : AppCompatActivity() {
                 "livin_mandiri" to listOf("id.bmri.livin"),
                 "bca" to listOf("com.bca", "com.bca.mybca.omni.android"),
                 "bni" to listOf("src.com.bni", "id.bni.wondr"),
-                "bsi" to listOf("com.bsm.activity2", "id.co.bankbsi.byond")
+                "bsi" to listOf("com.bsm.activity2", "id.co.bankbsi.byond"),
+                "bri" to listOf("id.co.bri.brimo"),
+                "btn" to listOf("id.co.btn.mobilebanking.android")
             )
             val installed = mutableListOf<String>()
             for ((bankId, pkgs) in bankPackages) {

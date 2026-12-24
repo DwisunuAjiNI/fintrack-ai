@@ -14,6 +14,8 @@
         <package android:name="id.bni.wondr" />
         <package android:name="com.bsm.activity2" />
         <package android:name="id.co.bankbsi.byond" />
+        <package android:name="id.co.bri.brimo" />
+        <package android:name="id.co.btn.mobilebanking.android" />
     </queries>
 
     <application

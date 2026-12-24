@@ -363,12 +363,7 @@ export default function App() {
       >
         <div className="p-5 flex items-center gap-3">
           <img src="/icon.svg" alt="FinTrack AI" className="w-10 h-10 rounded-[12px] shadow-sm" />
-          <div>
-            <div className="text-[17px] font-extrabold tracking-tight leading-none">FinTrack AI</div>
-            <div className="text-[11px] font-medium mt-1" style={{ color: 'var(--ios-text-tertiary)' }}>
-              Jago &amp; Livin&apos; Agent
-            </div>
-          </div>
+          <div className="text-[18px] font-extrabold tracking-tight leading-none">FinTrack AI</div>
         </div>
 
         <nav className="flex-1 px-3 py-2">

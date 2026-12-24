@@ -659,23 +659,18 @@ export default function DashboardView({
 
       {/* Bottom Grid: AI Insights + Recent Transactions */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-        {/* AI Agent Insights */}
+        {/* AI Agent Insights (Title-only compact Liquid Glass cards) */}
         <div className="ios-card p-5 space-y-3.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-[10px] liquid-btn-primary text-white flex items-center justify-center shadow-sm">
                 <Sparkles size={15} />
               </div>
-              <div>
-                <h3 className="text-[15px] font-bold tracking-tight">Insight AI Agent</h3>
-                <p className="text-[11px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                  Analisis otomatis real-time
-                </p>
-              </div>
+              <h3 className="text-[15px] font-bold tracking-tight">Insight AI Agent</h3>
             </div>
             <button
               onClick={() => onNavigate('agent')}
-              className="text-[12px] font-semibold text-blue-500 hover:underline"
+              className="text-[12px] font-semibold text-[#8E75FF] hover:underline"
             >
               Tanya AI
             </button>
@@ -691,28 +686,22 @@ export default function DashboardView({
                   : Info;
               const tone =
                 ins.type === 'danger'
-                  ? 'text-red-500 bg-red-500/10'
+                  ? 'text-red-500 bg-red-500/12'
                   : ins.type === 'warning'
-                  ? 'text-amber-500 bg-amber-500/10'
+                  ? 'text-amber-500 bg-amber-500/12'
                   : ins.type === 'success'
-                  ? 'text-emerald-500 bg-emerald-500/10'
-                  : 'text-blue-500 bg-blue-500/10';
+                  ? 'text-emerald-500 bg-emerald-500/12'
+                  : 'text-[#8E75FF] bg-[#A88DFC]/15';
 
               return (
                 <div
                   key={ins.id}
-                  className="p-3.5 rounded-2xl border space-y-1"
-                  style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
+                  className="tx-pill-card p-3.5 space-y-1.5"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${tone}`}>
-                      <Icon size={11} /> {ins.badge}
-                    </span>
-                  </div>
-                  <div className="text-[13px] font-bold leading-snug">{ins.title}</div>
-                  <p className="text-[12px] leading-relaxed" style={{ color: 'var(--ios-text-secondary)' }}>
-                    {ins.body}
-                  </p>
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${tone}`}>
+                    <Icon size={11} /> {ins.badge}
+                  </span>
+                  <div className="text-[13.5px] font-bold leading-snug">{ins.title}</div>
                 </div>
               );
             })}

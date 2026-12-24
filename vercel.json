@@ -6,7 +6,7 @@
     { "source": "/api/(.*)", "destination": "/api/index.js" },
     { "source": "/privacy", "destination": "/api/index.js" },
     { "source": "/terms", "destination": "/api/index.js" },
-    { "source": "/((?!assets|icon\\.svg|manifest\\.webmanifest|sw\\.js).*)", "destination": "/index.html" }
+    { "source": "/((?!assets|banks|icon\\.svg|manifest\\.webmanifest|sw\\.js).*)", "destination": "/index.html" }
   ],
   "crons": [
     {
