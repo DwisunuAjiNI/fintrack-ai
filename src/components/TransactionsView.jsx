@@ -206,22 +206,22 @@ export default function TransactionsView({
                   <button
                     key={tx.id}
                     onClick={() => onSelectTx(tx)}
-                    className="w-full p-4 tx-pill-card flex items-center justify-between gap-3 text-left ios-press"
+                    className="w-full p-3.5 sm:p-4 tx-pill-card flex items-center justify-between gap-2.5 sm:gap-3 text-left ios-press"
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       <CategoryIconBadge icon={tx.category_icon} color={tx.category_color} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[14.5px] font-bold truncate">{tx.merchant}</span>
+                          <span className="text-[13.5px] sm:text-[14.5px] font-bold truncate">{tx.merchant}</span>
                           {!tx.is_manual && (
                             <span title="Terdeteksi otomatis dari Gmail" className="text-[#A88DFC] shrink-0">
                               <Mail size={12} />
                             </span>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                           <BankBadge bankSource={tx.bank_source} size="xs" />
-                          <span className="text-[11.5px]" style={{ color: 'var(--ios-text-tertiary)' }}>
+                          <span className="text-[11px] sm:text-[11.5px] truncate" style={{ color: 'var(--ios-text-tertiary)' }}>
                             {tx.category_name}
                             {tx.pocket_name ? ` · ${tx.pocket_name}` : ''}
                             {` · ${formatTime(tx.occurred_at)}`}
@@ -232,7 +232,7 @@ export default function TransactionsView({
 
                     <div className="text-right shrink-0">
                       <div
-                        className={`text-[14.5px] font-extrabold tabular-nums ${
+                        className={`text-[13.5px] sm:text-[14.5px] font-extrabold tabular-nums ${
                           tx.type === 'income'
                             ? 'text-[#34D399]'
                             : tx.type === 'transfer'
@@ -243,7 +243,7 @@ export default function TransactionsView({
                         {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
                         {formatRp(tx.amount)}
                       </div>
-                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--ios-text-tertiary)' }}>
+                      <div className="text-[10.5px] sm:text-[11px] mt-0.5" style={{ color: 'var(--ios-text-tertiary)' }}>
                         {tx.payment_method || (tx.is_manual ? 'Manual' : 'Gmail')}
                       </div>
                     </div>

@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Download,
   LogOut,
+  Plus,
 } from 'lucide-react';
 import { api } from './utils/api.js';
 import { t } from './utils/i18n.js';
@@ -496,15 +497,15 @@ export default function App() {
       </aside>
 
       {/* Main Content Area (Floating layout with sidebar offset) */}
-      <div className="flex-1 lg:pl-[284px] flex flex-col min-h-screen pb-24 lg:pb-10">
-        {/* Floating Translucent Liquid Glass Top Bar (Image 8) */}
+      <div className="flex-1 lg:pl-[284px] flex flex-col min-h-screen pb-28 lg:pb-10">
+        {/* Floating Translucent Liquid Glass Top Bar (Hidden on mobile Dashboard since Hero has its own top bar) */}
         <header
-          className="sticky top-3 z-20 mx-3 sm:mx-6 mt-3 px-4 sm:px-6 py-3 rounded-full border ios-glass flex items-center justify-between"
+          className={`${tab === 'dashboard' ? 'hidden lg:flex' : 'flex'} sticky top-2.5 sm:top-3 z-20 mx-3 sm:mx-6 mt-2.5 sm:mt-3 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full border ios-glass items-center justify-between`}
           style={{ borderColor: 'var(--ios-border)' }}
         >
           <div className="flex items-center gap-2.5">
-            <img src="/icon.svg" alt="FinTrack AI" className="lg:hidden w-8 h-8 rounded-[9px]" />
-            <h1 className="text-[20px] sm:text-[22px] font-extrabold tracking-tight leading-tight">{pageTitle}</h1>
+            <img src="/icon.svg" alt="FinTrack AI" className="lg:hidden w-7 h-7 rounded-[8px]" />
+            <h1 className="text-[17px] sm:text-[22px] font-extrabold tracking-tight leading-tight">{pageTitle}</h1>
           </div>
 
           <div className="flex items-center gap-2">
@@ -516,6 +517,16 @@ export default function App() {
                 <Download size={12} /> Install
               </button>
             )}
+            <button
+              onClick={() => setTab('agent')}
+              className={`lg:hidden w-9 h-9 rounded-full flex items-center justify-center ios-press ${
+                tab === 'agent' ? 'liquid-btn-primary text-white' : 'liquid-btn-glass text-[#8E75FF]'
+              }`}
+              aria-label="AI Agent"
+              title="AI Agent"
+            >
+              <Sparkles size={16} />
+            </button>
             <button
               onClick={() => setDarkMode(!darkMode)}
               className="lg:hidden w-9 h-9 rounded-full flex items-center justify-center liquid-btn-glass ios-press"
@@ -556,6 +567,9 @@ export default function App() {
         <main className="flex-1 px-4 sm:px-7 py-5 max-w-[1380px] w-full mx-auto">
           {tab === 'dashboard' && (
             <DashboardView
+              user={user}
+              darkMode={darkMode}
+              onToggleDarkMode={() => setDarkMode(!darkMode)}
               dashboard={dashboard}
               insights={insights}
               installedBanks={installedBanks}
@@ -648,24 +662,48 @@ export default function App() {
         </main>
       </div>
 
-      {/* Mobile Apple Liquid Glass Floating Pill Tab Bar (Images 5-6) */}
-      <nav className="lg:hidden fixed bottom-3.5 inset-x-4 z-30 flex justify-center pointer-events-none">
-        <div className="liquid-pill-nav pointer-events-auto rounded-full px-2 py-1.5 flex items-center gap-1 max-w-md w-full justify-between">
-          {translatedNav.map((item) => {
+      {/* Mobile Bottom Navigation with Elevated Center Purple + FAB (Image 1 reference) */}
+      <nav className="lg:hidden fixed bottom-3 inset-x-3.5 z-30 flex justify-center pointer-events-none pb-[env(safe-area-inset-bottom)]">
+        <div className="liquid-pill-nav pointer-events-auto rounded-[28px] px-2 py-1.5 grid grid-cols-5 items-center max-w-md w-full">
+          {[
+            translatedNav[0], // Ringkasan
+            translatedNav[1], // Alokasi
+            null,             // Center + Catat FAB
+            translatedNav[2], // Transaksi
+            translatedNav[4], // Pengaturan
+          ].map((item, idx) => {
+            if (!item) {
+              return (
+                <div key="fab-add" className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingTx(null);
+                      setTxModalOpen(true);
+                    }}
+                    aria-label={t(language, 'add_tx')}
+                    className="w-[50px] h-[50px] -mt-6 rounded-full liquid-btn-primary text-white flex items-center justify-center shadow-xl ios-press ring-4 ring-white/40 dark:ring-[#0A1024]/70"
+                  >
+                    <Plus size={24} strokeWidth={2.6} />
+                  </button>
+                </div>
+              );
+            }
             const Icon = item.icon;
             const active = tab === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => setTab(item.id)}
-                className={`flex items-center justify-center gap-1.5 rounded-full transition-all ios-press ${
-                  active
-                    ? 'bg-white text-[#141418] px-3.5 py-2.5 shadow-md'
-                    : 'px-3 py-2.5 opacity-70 hover:opacity-100'
+                className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all ios-press ${
+                  active ? 'text-[#7C5CFA] dark:text-[#C4B0FF]' : 'opacity-65 hover:opacity-100'
                 }`}
               >
-                <Icon size={18} strokeWidth={active ? 2.4 : 1.9} />
-                {active && <span className="text-[11px] font-bold">{item.label}</span>}
+                <Icon size={20} strokeWidth={active ? 2.4 : 1.9} />
+                <span className="text-[10.5px] font-bold mt-0.5 leading-none truncate max-w-[64px]">
+                  {item.label}
+                </span>
               </button>
             );
           })}

@@ -29,6 +29,8 @@ import {
   Pencil,
   Check,
   Target,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { CategoryIconBadge, BankBadge, BankLogo } from './IconBadge.jsx';
 import PeriodSegmentedControl from './PeriodSegmentedControl.jsx';
@@ -42,6 +44,9 @@ const PERIODS = [
 ];
 
 export default function DashboardView({
+  user,
+  darkMode,
+  onToggleDarkMode,
   dashboard,
   insights = [],
   installedBanks = null,
@@ -110,9 +115,147 @@ export default function DashboardView({
   const hiddenBankCount = Math.max(0, accounts.length - visibleAccounts.length);
 
   return (
-    <div className="space-y-5 animate-ios-in">
-      {/* Top Action & Timeframe Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div className="space-y-4 sm:space-y-5 animate-ios-in">
+      {/* === MOBILE-ONLY HERO & 2-COLUMN SUMMARY (Image 1 Left Phone Reference) === */}
+      <div className="lg:hidden space-y-3.5">
+        {/* Curved Purple Gradient Balance Hero */}
+        <div className="mobile-hero-purple rounded-[28px] p-4 pt-4 pb-5 text-white relative overflow-hidden">
+          <div className="absolute -top-12 -right-10 w-36 h-36 rounded-full bg-white/15 blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-14 -left-10 w-36 h-36 rounded-full bg-indigo-900/25 blur-2xl pointer-events-none" />
+
+          {/* Top Bar inside Hero: Avatar | Date Pill | Sync & Theme */}
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            {user?.avatar_url ? (
+              <img
+                src={user.avatar_url}
+                alt={user.name}
+                className="w-9 h-9 rounded-full object-cover ring-2 ring-white/40 shrink-0"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-white/20 ring-2 ring-white/35 flex items-center justify-center font-extrabold text-[13px] shrink-0">
+                {(user?.name || 'U').slice(0, 1).toUpperCase()}
+              </div>
+            )}
+
+            <div className="flex items-center gap-0.5 bg-white/18 backdrop-blur-md border border-white/25 rounded-full px-1.5 py-1">
+              <button
+                type="button"
+                onClick={() => onShiftDate(-1)}
+                className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/20 ios-press"
+                aria-label="Sebelumnya"
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={onResetToday}
+                className="px-2 text-[12px] font-bold tracking-tight whitespace-nowrap"
+              >
+                {dashboard.period.label}
+              </button>
+              <button
+                type="button"
+                onClick={() => onShiftDate(1)}
+                className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/20 ios-press"
+                aria-label="Berikutnya"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={gmailConfigured ? onSyncGmail : () => onNavigate('settings')}
+                disabled={syncing}
+                className="w-9 h-9 rounded-full bg-white/18 border border-white/25 flex items-center justify-center ios-press"
+                aria-label="Sync Gmail"
+              >
+                <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
+              </button>
+              <button
+                type="button"
+                onClick={onToggleDarkMode}
+                className="w-9 h-9 rounded-full bg-white/18 border border-white/25 flex items-center justify-center ios-press"
+                aria-label="Toggle Theme"
+              >
+                {darkMode ? <Sun size={15} /> : <Moon size={15} />}
+              </button>
+            </div>
+          </div>
+
+          {/* Centered Balance */}
+          <div className="relative z-10 text-center mt-5 mb-1">
+            <div className="text-[12px] font-semibold text-white/80">
+              {language === 'en' ? 'Current Balance' : 'Estimasi Total Saldo'}
+            </div>
+            <div className="text-[30px] font-extrabold tracking-tight tabular-nums leading-tight mt-1">
+              {formatRp(summary.total_balance)}
+            </div>
+            <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/18 border border-white/25 text-[11.5px] font-semibold tabular-nums">
+              <span>{language === 'en' ? 'Net Cashflow' : 'Cashflow'}:</span>
+              <span className="font-extrabold">{formatRp(summary.net_cashflow, true)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Sliding Period Selector */}
+        <PeriodSegmentedControl value={period} onChange={onPeriodChange} language={language} className="w-full" />
+
+        {/* Mobile 2-Column Side-by-Side Income & Expense ("Your Money" from Image 1) */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="ios-card p-3.5 space-y-2">
+            <div className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+              <ArrowDownLeft size={17} strokeWidth={2.4} />
+            </div>
+            <div>
+              <div className="text-[11.5px] font-semibold" style={{ color: 'var(--ios-text-secondary)' }}>
+                {language === 'en' ? 'Income' : 'Pemasukan'}
+              </div>
+              <div className="text-[16px] font-extrabold tabular-nums tracking-tight mt-0.5 text-[#16A34A] dark:text-[#34D399]">
+                {formatCompactRp(summary.income)}
+              </div>
+            </div>
+          </div>
+
+          <div className="ios-card p-3.5 space-y-2">
+            <div className="w-9 h-9 rounded-full bg-red-500/15 text-red-500 flex items-center justify-center">
+              <ArrowUpRight size={17} strokeWidth={2.4} />
+            </div>
+            <div>
+              <div className="text-[11.5px] font-semibold" style={{ color: 'var(--ios-text-secondary)' }}>
+                {language === 'en' ? 'Expenses' : 'Pengeluaran'}
+              </div>
+              <div className="text-[16px] font-extrabold tabular-nums tracking-tight mt-0.5">
+                {formatCompactRp(summary.expense)}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Dark Pill AI Insight Bar ("✨ Your insight is ready | Tanya AI >" from Image 1) */}
+        <button
+          type="button"
+          onClick={() => onNavigate('agent')}
+          className="w-full rounded-full px-4 py-3 flex items-center justify-between gap-2.5 text-left ios-press shadow-lg border border-white/15"
+          style={{ background: 'linear-gradient(135deg, #161622 0%, #241F3A 100%)', color: '#FFFFFF' }}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-full bg-[#A88DFC]/25 text-[#C4B0FF] flex items-center justify-center shrink-0">
+              <Sparkles size={14} />
+            </div>
+            <span className="text-[12.5px] font-semibold truncate">
+              {insights[0]?.title || (language === 'en' ? 'Your AI insight is ready' : 'Insight AI Agent siap dilihat')}
+            </span>
+          </div>
+          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/12 text-[#C4B0FF] shrink-0 flex items-center gap-0.5">
+            {language === 'en' ? 'Ask AI' : 'Tanya AI'} <ChevronRight size={12} />
+          </span>
+        </button>
+      </div>
+
+      {/* === DESKTOP Top Action & Timeframe Bar === */}
+      <div className="hidden lg:flex lg:items-center justify-between gap-3">
         {/* Smooth Sliding Liquid Glass Segmented Control (Video reference) */}
         <PeriodSegmentedControl
           value={period}
@@ -313,8 +456,8 @@ export default function DashboardView({
         })()}
       </div>
 
-      {/* Hero Summary + 3 Apple Health-style KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* Hero Summary + 3 Apple Health-style KPI Cards (Desktop only — Mobile uses curved purple hero + 2-col cards above) */}
+      <div className="hidden lg:grid lg:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Net Cashflow Hero Card (Apple Liquid Glass Obsidian + Lavender from Images 5-7) */}
         <div
           className="rounded-[28px] p-5 text-white relative overflow-hidden border border-white/20 shadow-2xl"
@@ -448,24 +591,24 @@ export default function DashboardView({
             )}
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="flex overflow-x-auto no-scrollbar gap-3 pb-1 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-3.5">
           {visibleAccounts.map((acc) => {
             const isSelected = selectedAccount === acc.id;
             return (
               <button
                 key={acc.id}
                 onClick={() => onSelectAccount(isSelected ? 'all' : acc.id)}
-                className={`text-left ios-card p-4 transition-all ios-press relative overflow-hidden ${
+                className={`min-w-[215px] sm:min-w-0 shrink-0 sm:shrink text-left ios-card p-3.5 sm:p-4 transition-all ios-press relative overflow-hidden ${
                   isSelected ? 'ring-2 ring-[#A88DFC]' : 'hover:border-[#A88DFC]/50'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <BankLogo accountId={acc.id} size={44} />
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <BankLogo accountId={acc.id} size={40} />
                     <div>
-                      <div className="text-[14.5px] font-bold tracking-tight">{acc.name}</div>
+                      <div className="text-[13.5px] sm:text-[14.5px] font-bold tracking-tight">{acc.name}</div>
                       <div className="text-[11px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                        {acc.account_number_hint} · {acc.period_count}x transaksi
+                        {acc.period_count}x transaksi
                       </div>
                     </div>
                   </div>

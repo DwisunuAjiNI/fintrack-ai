@@ -137,8 +137,8 @@ export default function AllocationView({
           </div>
         </div>
 
-        {/* 3 Liquid Glass Pillar Cards */}
-        <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* 3 Liquid Glass Pillar Cards (Horizontal swipe on mobile, 3-col grid on tablet/desktop) */}
+        <div className="lg:col-span-8 flex overflow-x-auto no-scrollbar gap-3 pb-1 sm:grid sm:grid-cols-3 sm:gap-4">
           {allocation.groups.map((g) => {
             const targetAmt = Number(g.target_amount || 0);
             const displayPct = isLimitBasis
@@ -153,7 +153,7 @@ export default function AllocationView({
             const isHealthySavings = g.id === 'savings' && g.pct >= g.target_pct;
 
             return (
-              <div key={g.id} className="ios-card p-5 flex flex-col justify-between gap-4">
+              <div key={g.id} className="min-w-[215px] sm:min-w-0 shrink-0 sm:shrink ios-card p-4 sm:p-5 flex flex-col justify-between gap-3.5">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -275,74 +275,89 @@ export default function AllocationView({
                   ? '#FBBF24'
                   : cat.color;
 
+              const ringRadius = 17;
+              const ringCirc = 2 * Math.PI * ringRadius;
+              const ringOffset = ringCirc * (1 - pct / 100);
+
               return (
-                <div key={cat.id} className="tx-pill-card p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-3">
+                <div key={cat.id} className="tx-pill-card p-3.5 sm:p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
                       <CategoryIconBadge icon={cat.icon} color={cat.color} />
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[14px] font-bold truncate">{cat.name}</span>
-                          <span
-                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase"
-                            style={{ backgroundColor: 'var(--ios-fill)', color: 'var(--ios-text-secondary)' }}
-                          >
-                            {cat.allocation_group === 'needs'
-                              ? 'Kebutuhan'
-                              : cat.allocation_group === 'wants'
-                              ? 'Gaya Hidup'
-                              : 'Tabungan'}
-                          </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[13.5px] sm:text-[14px] font-bold truncate">{cat.name}</span>
                         </div>
-                        <div className="text-[11px] mt-0.5" style={{ color: 'var(--ios-text-tertiary)' }}>
-                          {cat.count} transaksi · {cat.share_pct}% pengeluaran
+                        <div className="text-[11px] mt-0.5 tabular-nums" style={{ color: 'var(--ios-text-tertiary)' }}>
+                          {formatCompactRp(cat.total)} / {formatCompactRp(cat.period_budget)} · {cat.count}x
                         </div>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0 flex items-center gap-2">
-                      <div>
-                        <div className="text-[14px] font-extrabold tabular-nums">{formatRp(cat.total)}</div>
-                        {isEditing ? (
-                          <div className="flex items-center gap-1 mt-1">
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={budgetInput}
-                              onChange={(e) => setBudgetInput(e.target.value.replace(/[^0-9]/g, ''))}
-                              className="w-24 px-2 py-1 text-[12px] rounded-lg ios-input text-right tabular-nums"
-                              placeholder="Budget/bln"
-                              autoFocus
-                            />
-                            <button
-                              onClick={() => saveBudget(cat.id)}
-                              className="p-1.5 rounded-lg bg-[#22C55E] text-white"
-                            >
-                              <Check size={12} />
-                            </button>
+                    <div className="shrink-0 flex items-center gap-2">
+                      {isEditing ? (
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={budgetInput}
+                            onChange={(e) => setBudgetInput(e.target.value.replace(/[^0-9]/g, ''))}
+                            className="w-24 px-2 py-1 text-[12px] rounded-lg ios-input text-right tabular-nums"
+                            placeholder="Budget/bln"
+                            autoFocus
+                          />
+                          <button
+                            onClick={() => saveBudget(cat.id)}
+                            className="p-1.5 rounded-lg bg-[#22C55E] text-white"
+                          >
+                            <Check size={12} />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          {/* Circular Progress Ring (Image 1 Right Phone reference) */}
+                          <div className="relative w-10 h-10 flex items-center justify-center shrink-0">
+                            <svg className="w-10 h-10 -rotate-90" viewBox="0 0 42 42">
+                              <circle
+                                cx="21"
+                                cy="21"
+                                r={ringRadius}
+                                fill="none"
+                                stroke="var(--ios-fill)"
+                                strokeWidth="3.5"
+                              />
+                              <circle
+                                cx="21"
+                                cy="21"
+                                r={ringRadius}
+                                fill="none"
+                                stroke={barColor}
+                                strokeWidth="3.5"
+                                strokeLinecap="round"
+                                strokeDasharray={ringCirc}
+                                strokeDashoffset={ringOffset}
+                              />
+                            </svg>
+                            <span className="absolute text-[9.5px] font-extrabold tabular-nums">
+                              {Math.min(999, cat.budget_pct)}%
+                            </span>
                           </div>
-                        ) : (
-                          <div className="text-[11px] tabular-nums" style={{ color: 'var(--ios-text-tertiary)' }}>
-                            Batas {formatCompactRp(cat.period_budget)}
-                          </div>
-                        )}
-                      </div>
-                      {!isEditing && (
-                        <button
-                          onClick={() => {
-                            setEditingCatId(cat.id);
-                            setBudgetInput(String(Math.round(cat.monthly_budget || 0)));
-                          }}
-                          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10"
-                          title="Ubah budget bulanan"
-                        >
-                          <Pencil size={13} style={{ color: 'var(--ios-text-tertiary)' }} />
-                        </button>
+                          <button
+                            onClick={() => {
+                              setEditingCatId(cat.id);
+                              setBudgetInput(String(Math.round(cat.monthly_budget || 0)));
+                            }}
+                            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10"
+                            title="Ubah budget bulanan"
+                          >
+                            <Pencil size={13} style={{ color: 'var(--ios-text-tertiary)' }} />
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
 
-                  <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--ios-fill)' }}>
+                  <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--ios-fill)' }}>
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{ width: `${pct}%`, backgroundColor: barColor }}
