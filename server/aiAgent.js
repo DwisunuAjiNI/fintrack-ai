@@ -330,11 +330,19 @@ ${JSON.stringify(context)}
       { role: 'user', parts: [{ text: userMessage }] },
     ];
 
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+    const models = [
+      'gemini-2.5-flash',
+      'gemini-3.5-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash-lite',
+      'gemini-flash-latest',
+    ];
     let lastErr = '';
-    for (const model of models) {
+
+    const callModel = async (modelName) => {
+      const cleanName = modelName.replace(/^models\//, '');
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${cleanName}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -347,14 +355,44 @@ ${JSON.stringify(context)}
       );
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
-        lastErr = `${model} HTTP ${res.status}: ${errBody?.error?.message || res.statusText}`;
+        lastErr = `${cleanName} HTTP ${res.status}: ${errBody?.error?.message || res.statusText}`;
         console.error('[FinTrack Gemini Error]', lastErr);
-        continue;
+        return '';
       }
       const json = await res.json();
-      const out = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      return json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+    };
+
+    for (const model of models) {
+      const out = await callModel(model);
       if (out) return { text: out, error: '' };
     }
+
+    // Auto-discover any active Gemini flash model from the API key if static names changed
+    try {
+      const listRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+      );
+      if (listRes.ok) {
+        const listJson = await listRes.json();
+        const available = (listJson.models || []).filter(
+          (m) =>
+            Array.isArray(m.supportedGenerationMethods) &&
+            m.supportedGenerationMethods.includes('generateContent') &&
+            /gemini/i.test(m.name)
+        );
+        const preferred =
+          available.find((m) => /flash/i.test(m.name) && !/embedding|tts|image|audio/i.test(m.name)) ||
+          available[0];
+        if (preferred?.name) {
+          const out = await callModel(preferred.name);
+          if (out) return { text: out, error: '' };
+        }
+      }
+    } catch {
+      // ignore discovery error
+    }
+
     return { text: '', error: lastErr };
   } catch (err) {
     console.error('[FinTrack Gemini Exception]', err?.message);
