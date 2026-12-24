@@ -100,8 +100,8 @@ export default function AuthScreen({
       {/* Top Bar */}
       <div className="max-w-5xl w-full mx-auto flex items-center justify-between relative z-10">
         <div className="flex items-center gap-2.5">
-          <img src="/icon.svg" alt="FinTrack AI" className="w-9 h-9 rounded-[11px] shadow-sm" />
-          <span className="text-[19px] font-extrabold tracking-tight text-white">FinTrack AI</span>
+          <img src="/icon.svg" alt="FinTrack" className="w-9 h-9 rounded-[11px] shadow-sm" />
+          <span className="text-[19px] font-extrabold tracking-tight text-white">FinTrack</span>
         </div>
 
         <button
@@ -191,7 +191,7 @@ export default function AuthScreen({
 
       {/* Footer with Privacy & Terms (Required for Google OAuth Verification) */}
       <footer className="max-w-5xl w-full mx-auto text-center text-[12px] space-x-4 text-white/70 relative z-10">
-        <span>FinTrack AI · Multi-User Cloud PWA</span>
+        <span>FinTrack</span>
         <a href="/privacy" className="hover:underline text-white">Kebijakan Privasi</a>
         <a href="/terms" className="hover:underline text-white">Ketentuan Layanan</a>
       </footer>

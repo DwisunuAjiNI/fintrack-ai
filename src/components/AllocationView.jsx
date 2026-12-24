@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
-import { ChevronLeft, ChevronRight, Pencil, Check, PieChart as PieIcon, Sparkles } from 'lucide-react';
-import { CategoryIconBadge } from './IconBadge.jsx';
+import { ChevronLeft, ChevronRight, Pencil, Check, PieChart as PieIcon, Sparkles, X } from 'lucide-react';
+import { api } from '../utils/api.js';
+import { CategoryIconBadge, BankBadge } from './IconBadge.jsx';
 import PeriodSegmentedControl from './PeriodSegmentedControl.jsx';
-import { formatRp, formatCompactRp } from '../utils/format.js';
+import { formatRp, formatCompactRp, formatShortDate, formatTime } from '../utils/format.js';
 
 const PERIODS = [
   { id: 'day', label: 'Harian' },
@@ -20,12 +21,35 @@ export default function AllocationView({
   onShiftDate,
   onResetToday,
   onUpdateCategoryBudget,
+  onSelectTx,
 }) {
   const [editingCatId, setEditingCatId] = useState(null);
   const [budgetInput, setBudgetInput] = useState('');
   const [filterGroup, setFilterGroup] = useState('all');
+  const [activeCategory, setActiveCategory] = useState(null);
+  const [catTransactions, setCatTransactions] = useState([]);
+  const [loadingCatTx, setLoadingCatTx] = useState(false);
 
   if (!dashboard) return null;
+
+  async function openCategoryTransactions(cat) {
+    setActiveCategory(cat);
+    setLoadingCatTx(true);
+    setCatTransactions([]);
+    try {
+      const startDate = dashboard.period?.start ? String(dashboard.period.start).slice(0, 10) : '';
+      const endDate = dashboard.period?.end ? String(dashboard.period.end).slice(0, 10) : '';
+      const res = await api.getTransactions({
+        category: cat.id,
+        startDate,
+        endDate,
+        limit: '200',
+      });
+      setCatTransactions(res.transactions || []);
+    } finally {
+      setLoadingCatTx(false);
+    }
+  }
 
   const { allocation, category_breakdown, income_breakdown, summary } = dashboard;
   const isLimitBasis = allocation.basis_type === 'limit' && Number(allocation.basis_amount || 0) > 0;
@@ -280,7 +304,21 @@ export default function AllocationView({
               const ringOffset = ringCirc * (1 - pct / 100);
 
               return (
-                <div key={cat.id} className="tx-pill-card p-3.5 sm:p-4 space-y-2.5">
+                <div
+                  key={cat.id}
+                  onClick={() => {
+                    if (!isEditing) openCategoryTransactions(cat);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !isEditing) {
+                      e.preventDefault();
+                      openCategoryTransactions(cat);
+                    }
+                  }}
+                  className="tx-pill-card p-3.5 sm:p-4 space-y-2.5 cursor-pointer"
+                >
                   <div className="flex items-center justify-between gap-2.5">
                     <div className="flex items-center gap-3 min-w-0">
                       <CategoryIconBadge icon={cat.icon} color={cat.color} />
@@ -294,7 +332,7 @@ export default function AllocationView({
                       </div>
                     </div>
 
-                    <div className="shrink-0 flex items-center gap-2">
+                    <div className="shrink-0 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                       {isEditing ? (
                         <div className="flex items-center gap-1">
                           <input
@@ -385,7 +423,12 @@ export default function AllocationView({
           ) : (
             <div className="space-y-2.5">
               {income_breakdown.map((inc) => (
-                <div key={inc.id} className="tx-pill-card p-3.5 space-y-2">
+                <button
+                  key={inc.id}
+                  type="button"
+                  onClick={() => openCategoryTransactions(inc)}
+                  className="w-full text-left tx-pill-card p-3.5 space-y-2 ios-press"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <CategoryIconBadge icon={inc.icon} color={inc.color} size="sm" />
@@ -411,7 +454,7 @@ export default function AllocationView({
                       style={{ width: `${inc.share_pct}%`, backgroundColor: inc.color }}
                     />
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -426,6 +469,90 @@ export default function AllocationView({
           </div>
         </div>
       </div>
+
+      {/* Category Transactions Drill-Down Modal */}
+      {activeCategory && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setActiveCategory(null)}
+        >
+          <div
+            className="ios-card w-full sm:max-w-lg max-h-[82vh] flex flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px] animate-ios-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="px-5 py-4 border-b flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--ios-separator)' }}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <CategoryIconBadge icon={activeCategory.icon} color={activeCategory.color} />
+                <div className="min-w-0">
+                  <h4 className="text-[16px] font-extrabold truncate">{activeCategory.name}</h4>
+                  <p className="text-[11.5px] tabular-nums" style={{ color: 'var(--ios-text-tertiary)' }}>
+                    {dashboard.period.label} · Total {formatRp(activeCategory.total)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveCategory(null)}
+                className="w-9 h-9 rounded-full liquid-btn-glass flex items-center justify-center shrink-0 ios-press"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+              {loadingCatTx ? (
+                <div className="space-y-2.5">
+                  <div className="h-16 tx-pill-card animate-pulse" />
+                  <div className="h-16 tx-pill-card animate-pulse" />
+                  <div className="h-16 tx-pill-card animate-pulse" />
+                </div>
+              ) : catTransactions.length === 0 ? (
+                <div className="py-10 text-center text-[13px]" style={{ color: 'var(--ios-text-tertiary)' }}>
+                  Belum ada transaksi di kategori ini pada periode {dashboard.period.label}.
+                </div>
+              ) : (
+                catTransactions.map((tx) => (
+                  <button
+                    key={tx.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory(null);
+                      onSelectTx?.(tx);
+                    }}
+                    className="w-full p-3.5 tx-pill-card flex items-center justify-between gap-2.5 text-left ios-press"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13.5px] font-bold truncate">{tx.merchant}</div>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <BankBadge bankSource={tx.bank_source} size="xs" />
+                        <span className="text-[11px]" style={{ color: 'var(--ios-text-tertiary)' }}>
+                          {formatShortDate(tx.occurred_at)} · {formatTime(tx.occurred_at)}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div
+                        className={`text-[13.5px] font-extrabold tabular-nums ${
+                          tx.type === 'income' ? 'text-[#34D399]' : ''
+                        }`}
+                      >
+                        {tx.type === 'income' ? '+' : '-'}
+                        {formatRp(tx.amount)}
+                      </div>
+                      <div className="text-[10.5px]" style={{ color: 'var(--ios-text-tertiary)' }}>
+                        {tx.payment_method || (tx.is_manual ? 'Manual' : 'Gmail')}
+                      </div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -90,7 +90,7 @@ export default function AgentView({
               <Sparkles size={19} />
             </div>
             <div>
-              <h3 className="text-[16px] font-bold tracking-tight">FinTrack AI Agent</h3>
+              <h3 className="text-[16px] font-bold tracking-tight">FinTrack Agent</h3>
             </div>
           </div>
 

@@ -339,8 +339,8 @@ export default function App() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 animate-pulse">
-          <img src="/icon.svg" alt="FinTrack AI" className="w-14 h-14 rounded-[16px]" />
-          <span className="text-[13px] font-semibold opacity-60">Memuat FinTrack AI...</span>
+          <img src="/icon.svg" alt="FinTrack" className="w-14 h-14 rounded-[16px]" />
+          <span className="text-[13px] font-semibold opacity-60">Memuat FinTrack...</span>
         </div>
       </div>
     );
@@ -406,8 +406,8 @@ export default function App() {
         style={{ borderColor: 'var(--ios-border)' }}
       >
         <div className="p-5 flex items-center gap-3">
-          <img src="/icon.svg" alt="FinTrack AI" className="w-10 h-10 rounded-[12px] shadow-sm" />
-          <div className="text-[18px] font-extrabold tracking-tight leading-none">FinTrack AI</div>
+          <img src="/icon.svg" alt="FinTrack" className="w-10 h-10 rounded-[12px] shadow-sm" />
+          <div className="text-[18px] font-extrabold tracking-tight leading-none">FinTrack</div>
         </div>
 
         <nav className="flex-1 px-3 py-2">
@@ -606,6 +606,10 @@ export default function App() {
               onShiftDate={(dir) => setAnchorDate((cur) => shiftAnchorDate(cur, period, dir))}
               onResetToday={() => setAnchorDate(toInputDate())}
               onUpdateCategoryBudget={handleUpdateCategoryBudget}
+              onSelectTx={(tx) => {
+                setEditingTx(tx);
+                setTxModalOpen(true);
+              }}
             />
           )}
 
