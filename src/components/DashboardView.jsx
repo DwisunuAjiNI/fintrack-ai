@@ -185,11 +185,11 @@ export default function DashboardView({
 
       {/* Hero Summary + 3 Apple Health-style KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* Net Cashflow Hero Card */}
+        {/* Net Cashflow Hero Card (Deep Navy -> Electric Royal Blue from video) */}
         <div
-          className="rounded-[24px] p-5 text-white relative overflow-hidden shadow-lg"
+          className="rounded-[26px] p-5 text-white relative overflow-hidden shadow-xl shadow-blue-900/20"
           style={{
-            background: 'linear-gradient(145deg, #007AFF 0%, #3F63F7 55%, #5856D6 100%)',
+            background: 'linear-gradient(180deg, #040718 0%, #0C1547 34%, #1F2EE8 78%, #3A4CFF 100%)',
           }}
         >
           <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10 blur-xl" />

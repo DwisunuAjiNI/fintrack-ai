@@ -79,55 +79,71 @@ export default function AuthScreen({
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between px-4 py-8 sm:py-12 relative overflow-hidden">
-      {/* Subtle Apple-style Ambient Mesh Glow */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden -z-10">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[680px] h-[420px] rounded-full bg-blue-500/12 blur-[110px]" />
-        <div className="absolute bottom-0 right-0 w-[420px] h-[360px] rounded-full bg-emerald-500/10 blur-[100px]" />
+    <div
+      className="min-h-screen flex flex-col justify-between px-4 py-8 sm:py-12 relative overflow-hidden text-white"
+      style={{
+        background: 'linear-gradient(160deg, #1A28E2 0%, #1F2EE8 55%, #121DB4 100%)',
+      }}
+    >
+      {/* Stylized 3D Globe Glow Accent (matching video onboarding) */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div
+          className="absolute -top-20 -right-24 w-[360px] h-[360px] sm:w-[460px] sm:h-[460px] rounded-full opacity-90 shadow-2xl"
+          style={{
+            background:
+              'radial-gradient(circle at 35% 35%, #7DD3FC 0%, #38BDF8 35%, #0284C7 70%, #1D4ED8 100%)',
+            boxShadow: '0 0 90px rgba(96, 165, 250, 0.45)',
+          }}
+        >
+          <div
+            className="absolute top-12 left-10 w-36 h-28 rounded-[48%] opacity-90"
+            style={{ background: 'linear-gradient(135deg, #BEF264, #4ADE80, #16A34A)' }}
+          />
+          <div
+            className="absolute bottom-14 right-14 w-44 h-32 rounded-[45%] opacity-90"
+            style={{ background: 'linear-gradient(135deg, #4ADE80, #16A34A)' }}
+          />
+          <div className="absolute top-1/2 -left-6 w-24 h-10 rounded-full bg-white/90 blur-[1px]" />
+          <div className="absolute bottom-12 left-16 w-20 h-8 rounded-full bg-white/85 blur-[1px]" />
+        </div>
       </div>
 
       {/* Top Bar */}
-      <div className="max-w-5xl w-full mx-auto flex items-center justify-between">
+      <div className="max-w-5xl w-full mx-auto flex items-center justify-between relative z-10">
         <div className="flex items-center gap-2.5">
           <img src="/icon.svg" alt="FinTrack AI" className="w-9 h-9 rounded-[11px] shadow-sm" />
-          <span className="text-[17px] font-extrabold tracking-tight">FinTrack AI</span>
+          <span className="text-[19px] font-extrabold tracking-tight text-white">FinTrack AI</span>
         </div>
 
         <button
           onClick={onOpenInstall}
-          className="px-3.5 py-2 rounded-full text-[12px] font-semibold border flex items-center gap-1.5 ios-press"
-          style={{ backgroundColor: 'var(--ios-card)', borderColor: 'var(--ios-border)' }}
+          className="px-3.5 py-2 rounded-full text-[12px] font-semibold border border-white/30 bg-white/15 hover:bg-white/25 text-white backdrop-blur-md flex items-center gap-1.5 ios-press"
         >
-          <Download size={14} className="text-blue-500" />
+          <Download size={14} className="text-white" />
           Download Aplikasi
         </button>
       </div>
 
       {/* Main Hero & Auth Card */}
-      <div className="max-w-md w-full mx-auto my-8 space-y-6 animate-ios-in">
-        <div className="text-center space-y-3">
-          <img
-            src="/icon.svg"
-            alt="FinTrack AI"
-            className="w-20 h-20 rounded-[22px] mx-auto shadow-xl shadow-blue-500/20"
-          />
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400">
+      <div className="max-w-md w-full mx-auto my-8 space-y-6 animate-ios-in relative z-10">
+        <div className="text-left space-y-3">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 backdrop-blur-md">
             <Sparkles size={12} /> AI Finance Agent · Jago, Livin&apos;, BCA, BNI &amp; BSI
           </div>
-          <h1 className="text-[30px] sm:text-[34px] font-extrabold tracking-tight leading-[1.12]">
-            Keuanganmu tercatat otomatis real-time.
+          <h1 className="text-[36px] sm:text-[42px] font-extrabold tracking-tight leading-[1.08] text-white">
+            Smart Finance for Everyday Life.
           </h1>
-          <p className="text-[14px] leading-relaxed" style={{ color: 'var(--ios-text-secondary)' }}>
-            Pantau pemasukan &amp; pengeluaran Bank Jago, Livin&apos;, BCA, BNI, dan BSI secara harian, mingguan, hingga bulanan di Android, iPhone, &amp; Laptop.
+          <p className="text-[14px] leading-relaxed text-white/80">
+            Pantau pemasukan &amp; pengeluaran Bank Jago, Livin&apos;, BCA, BNI, dan BSI secara otomatis di Android, iPhone, &amp; Laptop.
           </p>
         </div>
 
         {/* Auth Card */}
-        <div className="ios-card p-6 space-y-3.5">
+        <div className="rounded-[26px] p-5 space-y-3 bg-white/12 backdrop-blur-xl border border-white/25 shadow-2xl">
           <button
             type="button"
             onClick={handleGoogleClick}
-            className="w-full py-3.5 px-5 rounded-2xl text-[15px] font-bold border shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-3 ios-press bg-white text-[#1C1C1E] border-neutral-200 dark:bg-[#2C2C2E] dark:text-white dark:border-white/15"
+            className="w-full py-3.5 px-5 rounded-full text-[15px] font-bold shadow-lg hover:bg-white/95 transition-all flex items-center justify-center gap-3 ios-press bg-white text-[#1F2EE8]"
           >
             <GoogleLogo />
             <span>Sign in with Google</span>
@@ -137,59 +153,55 @@ export default function AuthScreen({
             type="button"
             onClick={handleDemoClick}
             disabled={loadingDemo}
-            className="w-full py-3 px-5 rounded-2xl text-[14px] font-semibold flex items-center justify-center gap-2 transition-all ios-press"
-            style={{ backgroundColor: 'var(--ios-fill)' }}
+            className="w-full py-3 px-5 rounded-full text-[14px] font-semibold flex items-center justify-center gap-2 transition-all ios-press bg-white/15 hover:bg-white/25 text-white border border-white/35"
           >
-            <Wand2 size={15} className="text-indigo-500" />
+            <Wand2 size={15} className="text-white" />
             <span>{loadingDemo ? 'Menyiapkan Demo...' : 'Coba Mode Demo (Tanpa Login)'}</span>
           </button>
 
           {/* Feature Highlights */}
-          <div className="pt-3 border-t grid grid-cols-3 gap-2 text-center" style={{ borderColor: 'var(--ios-separator)' }}>
+          <div className="pt-3 border-t border-white/20 grid grid-cols-3 gap-2 text-center text-white/90">
             <div className="space-y-1">
-              <MailCheck size={16} className="mx-auto text-blue-500" />
+              <MailCheck size={16} className="mx-auto text-white" />
               <div className="text-[11px] font-semibold">Auto Real-Time</div>
             </div>
             <div className="space-y-1">
-              <PieChart size={16} className="mx-auto text-purple-500" />
+              <PieChart size={16} className="mx-auto text-white" />
               <div className="text-[11px] font-semibold">Alokasi 50/30/20</div>
             </div>
             <div className="space-y-1">
-              <ShieldCheck size={16} className="mx-auto text-emerald-500" />
+              <ShieldCheck size={16} className="mx-auto text-white" />
               <div className="text-[11px] font-semibold">Privat &amp; Aman</div>
             </div>
           </div>
 
           {/* Owner Setup Drawer (Only shown when server Google OAuth isn't configured yet) */}
           {!googleOAuthReady && (
-            <div className="pt-2 border-t" style={{ borderColor: 'var(--ios-separator)' }}>
+            <div className="pt-2 border-t border-white/20">
               <button
                 type="button"
                 onClick={() => setShowOwnerSetup(!showOwnerSetup)}
-                className="w-full flex items-center justify-between text-[12px] font-semibold text-amber-600 dark:text-amber-400"
+                className="w-full flex items-center justify-between text-[12px] font-semibold text-amber-200"
               >
                 <span>Pemilik server? Aktifkan Google Sign-In di sini</span>
                 {showOwnerSetup ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
               </button>
 
               {showOwnerSetup && (
-                <div className="mt-3 space-y-2.5 text-[12px]" style={{ color: 'var(--ios-text-secondary)' }}>
+                <div className="mt-3 space-y-2.5 text-[12px] text-white/85">
                   <p>
                     Agar semua pengguna bisa 1-klik <strong>Sign in with Google</strong>, upload file{' '}
                     <code>client_secret_...json</code> dari Google Cloud Console (atau isi <code>GOOGLE_CLIENT_ID</code> &amp;{' '}
                     <code>GOOGLE_CLIENT_SECRET</code> di server cloud).
                   </p>
                   <div className="flex items-center gap-1.5">
-                    <code
-                      className="flex-1 px-2 py-1.5 rounded-lg text-[10px] font-mono truncate border"
-                      style={{ backgroundColor: 'var(--ios-card-secondary)', borderColor: 'var(--ios-border)' }}
-                    >
+                    <code className="flex-1 px-2 py-1.5 rounded-lg text-[10px] font-mono truncate border border-white/25 bg-black/20 text-white">
                       {redirectUri}
                     </code>
                     <button
                       type="button"
                       onClick={copyUri}
-                      className="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-blue-500/12 text-blue-500 flex items-center gap-1"
+                      className="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-white text-[#1F2EE8] flex items-center gap-1"
                     >
                       {copied ? <Check size={11} /> : <Copy size={11} />}
                       {copied ? 'Disalin' : 'Salin URI'}
@@ -205,7 +217,7 @@ export default function AuthScreen({
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    className="w-full py-2.5 rounded-xl bg-[#007AFF] text-white font-semibold text-[12px] flex items-center justify-center gap-2 ios-press"
+                    className="w-full py-2.5 rounded-full bg-white text-[#1F2EE8] font-bold text-[12px] flex items-center justify-center gap-2 ios-press"
                   >
                     <Upload size={14} /> Upload JSON Google OAuth Client
                   </button>
@@ -217,10 +229,10 @@ export default function AuthScreen({
       </div>
 
       {/* Footer with Privacy & Terms (Required for Google OAuth Verification) */}
-      <footer className="max-w-5xl w-full mx-auto text-center text-[12px] space-x-4" style={{ color: 'var(--ios-text-tertiary)' }}>
+      <footer className="max-w-5xl w-full mx-auto text-center text-[12px] space-x-4 text-white/70 relative z-10">
         <span>FinTrack AI · Multi-User Cloud PWA</span>
-        <a href="/privacy" className="hover:underline">Kebijakan Privasi</a>
-        <a href="/terms" className="hover:underline">Ketentuan Layanan</a>
+        <a href="/privacy" className="hover:underline text-white">Kebijakan Privasi</a>
+        <a href="/terms" className="hover:underline text-white">Ketentuan Layanan</a>
       </footer>
     </div>
   );
