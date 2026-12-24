@@ -1,11 +1,6 @@
 import React, { useState, useRef } from 'react';
 import {
-  Sparkles,
-  ShieldCheck,
-  PieChart,
-  MailCheck,
   Download,
-  Wand2,
   Upload,
   Copy,
   Check,
@@ -16,11 +11,23 @@ import { api } from '../utils/api.js';
 
 function GoogleLogo() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
-      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
-      <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.98-3.09z" />
-      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 12 4.75z" />
+    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
     </svg>
   );
 }
@@ -28,24 +35,13 @@ function GoogleLogo() {
 export default function AuthScreen({
   googleOAuthReady,
   redirectUri,
-  onDemoLogin,
   onOAuthConfigured,
   onOpenInstall,
   onToast,
 }) {
-  const [loadingDemo, setLoadingDemo] = useState(false);
   const [showOwnerSetup, setShowOwnerSetup] = useState(false);
   const [copied, setCopied] = useState(false);
   const fileRef = useRef(null);
-
-  async function handleDemoClick() {
-    setLoadingDemo(true);
-    try {
-      await onDemoLogin();
-    } finally {
-      setLoadingDemo(false);
-    }
-  }
 
   function handleGoogleClick() {
     if (!googleOAuthReady) {
@@ -85,7 +81,7 @@ export default function AuthScreen({
         background: 'radial-gradient(circle at 82% 8%, rgba(168,141,252,0.34) 0%, #0E0E12 48%, #0A0A0D 100%)',
       }}
     >
-      {/* Liquid Glass 3D Lavender Orbs (Images 5-7) */}
+      {/* Liquid Glass Lavender Orbs */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div
           className="absolute -top-24 -right-24 w-[320px] h-[320px] sm:w-[440px] sm:h-[440px] rounded-full blur-[2px] opacity-85"
@@ -120,15 +116,12 @@ export default function AuthScreen({
       {/* Main Hero & Auth Card */}
       <div className="max-w-md w-full mx-auto my-8 space-y-6 animate-ios-in relative z-10">
         <div className="text-left space-y-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 text-white border border-white/25 backdrop-blur-md">
-            <Sparkles size={12} /> AI Finance Agent · Jago, Livin&apos;, BCA, BNI &amp; BSI
-          </div>
           <h1 className="text-[38px] sm:text-[44px] font-extrabold tracking-tight leading-[1.06] text-white">
             Smart Finance made{' '}
             <span className="text-[#A88DFC]">simpler</span> than ever.
           </h1>
           <p className="text-[14px] leading-relaxed text-white/80">
-            Pantau pemasukan &amp; pengeluaran Bank Jago, Livin&apos;, BCA, BNI, dan BSI secara otomatis di Android, iPhone, &amp; Laptop.
+            Pantau pemasukan &amp; pengeluaran keuanganmu secara otomatis di Android, iPhone, &amp; Laptop.
           </p>
         </div>
 
@@ -137,37 +130,11 @@ export default function AuthScreen({
           <button
             type="button"
             onClick={handleGoogleClick}
-            className="w-full py-3.5 px-5 rounded-full text-[15px] font-bold shadow-lg hover:bg-white/95 transition-all flex items-center justify-center gap-3 ios-press bg-white text-[#1F2EE8]"
+            className="w-full py-3.5 px-5 rounded-full text-[15px] font-bold shadow-lg hover:bg-white/95 transition-all flex items-center justify-center gap-3 ios-press bg-white text-[#141418]"
           >
             <GoogleLogo />
             <span>Sign in with Google</span>
           </button>
-
-          <button
-            type="button"
-            onClick={handleDemoClick}
-            disabled={loadingDemo}
-            className="w-full py-3 px-5 rounded-full text-[14px] font-semibold flex items-center justify-center gap-2 transition-all ios-press bg-white/15 hover:bg-white/25 text-white border border-white/35"
-          >
-            <Wand2 size={15} className="text-white" />
-            <span>{loadingDemo ? 'Menyiapkan Demo...' : 'Coba Mode Demo (Tanpa Login)'}</span>
-          </button>
-
-          {/* Feature Highlights */}
-          <div className="pt-3 border-t border-white/20 grid grid-cols-3 gap-2 text-center text-white/90">
-            <div className="space-y-1">
-              <MailCheck size={16} className="mx-auto text-white" />
-              <div className="text-[11px] font-semibold">Auto Real-Time</div>
-            </div>
-            <div className="space-y-1">
-              <PieChart size={16} className="mx-auto text-white" />
-              <div className="text-[11px] font-semibold">Alokasi 50/30/20</div>
-            </div>
-            <div className="space-y-1">
-              <ShieldCheck size={16} className="mx-auto text-white" />
-              <div className="text-[11px] font-semibold">Privat &amp; Aman</div>
-            </div>
-          </div>
 
           {/* Owner Setup Drawer (Only shown when server Google OAuth isn't configured yet) */}
           {!googleOAuthReady && (

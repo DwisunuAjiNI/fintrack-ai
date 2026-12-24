@@ -293,6 +293,17 @@ export default function App() {
     bumpRefresh();
   }
 
+  async function handleUpdateMonthlyLimit(limitValue) {
+    await api.updateSettings({ monthly_spending_limit: String(limitValue) });
+    showToast(
+      limitValue > 0
+        ? `Batas penggunaan dana bulanan diatur ke Rp ${Number(limitValue).toLocaleString('id-ID')}.`
+        : 'Batas dana bulanan dinonaktifkan.',
+      'success'
+    );
+    bumpRefresh();
+  }
+
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -528,6 +539,7 @@ export default function App() {
                 setEditingTx(tx);
                 setTxModalOpen(true);
               }}
+              onUpdateMonthlyLimit={handleUpdateMonthlyLimit}
               onNavigate={setTab}
             />
           )}

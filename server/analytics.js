@@ -69,6 +69,7 @@ export async function getDashboardData(userId, { period = 'month', date = null, 
     targetNeedsStr,
     targetWantsStr,
     targetSavingsStr,
+    monthlyLimitStr,
   ] = await Promise.all([
     queryOne(
       `SELECT
@@ -162,6 +163,7 @@ export async function getDashboardData(userId, { period = 'month', date = null, 
     getUserSetting(userId, 'alloc_needs_pct', '50'),
     getUserSetting(userId, 'alloc_wants_pct', '30'),
     getUserSetting(userId, 'alloc_savings_pct', '20'),
+    getUserSetting(userId, 'monthly_spending_limit', '0'),
   ]);
 
   const income = Number(curSummary?.income || 0);
@@ -208,21 +210,33 @@ export async function getDashboardData(userId, { period = 'month', date = null, 
     if (allocMap[r.allocation_group] !== undefined) allocMap[r.allocation_group] = Number(r.total || 0);
   }
 
-  const unspentCash = Math.max(0, income - expense);
+  const monthlyLimit = Math.max(0, Number(monthlyLimitStr || 0));
+  const periodLimit = Math.round(monthlyLimit * factor);
+  const useLimitBasis = periodLimit > 0;
+
+  const targetNeedsPct = Number(targetNeedsStr) || 50;
+  const targetWantsPct = Number(targetWantsStr) || 30;
+  const targetSavingsPct = Number(targetSavingsStr) || 20;
+
+  const unspentCash = useLimitBasis ? Math.max(0, periodLimit - expense) : Math.max(0, income - expense);
   const totalSavingsAndCash = allocMap.savings + unspentCash;
-  const allocDenominator = income > 0 ? income : expense || 1;
+  const allocBasisAmount = useLimitBasis ? periodLimit : income > 0 ? income : expense;
+  const allocDenominator = allocBasisAmount > 0 ? allocBasisAmount : 1;
 
   const allocation = {
-    basis_amount: income > 0 ? income : expense,
-    basis_type: income > 0 ? 'income' : 'expense',
+    monthly_limit: monthlyLimit,
+    period_limit: periodLimit,
+    basis_amount: allocBasisAmount,
+    basis_type: useLimitBasis ? 'limit' : income > 0 ? 'income' : 'expense',
     groups: [
       {
         id: 'needs',
         name: 'Kebutuhan Pokok',
         subtitle: 'Makan, Belanja Harian, Transport, Tagihan, Kost',
         amount: allocMap.needs,
+        target_amount: Math.round((allocBasisAmount * targetNeedsPct) / 100),
         pct: Math.round((allocMap.needs / allocDenominator) * 1000) / 10,
-        target_pct: Number(targetNeedsStr) || 50,
+        target_pct: targetNeedsPct,
         color: '#007AFF',
       },
       {
@@ -230,19 +244,25 @@ export async function getDashboardData(userId, { period = 'month', date = null, 
         name: 'Gaya Hidup & Keinginan',
         subtitle: 'Kopi, Belanja, Hiburan, E-Wallet, Travel',
         amount: allocMap.wants,
+        target_amount: Math.round((allocBasisAmount * targetWantsPct) / 100),
         pct: Math.round((allocMap.wants / allocDenominator) * 1000) / 10,
-        target_pct: Number(targetWantsStr) || 30,
+        target_pct: targetWantsPct,
         color: '#AF52DE',
       },
       {
         id: 'savings',
         name: 'Tabungan & Investasi',
-        subtitle: income > 0 ? 'Investasi + Sisa Dana Tersimpan' : 'Investasi, Pendidikan, Donasi',
-        amount: income > 0 ? totalSavingsAndCash : allocMap.savings,
+        subtitle: useLimitBasis
+          ? 'Investasi + Sisa Batas Dana'
+          : income > 0
+          ? 'Investasi + Sisa Dana Tersimpan'
+          : 'Investasi, Pendidikan, Donasi',
+        amount: useLimitBasis || income > 0 ? totalSavingsAndCash : allocMap.savings,
+        target_amount: Math.round((allocBasisAmount * targetSavingsPct) / 100),
         explicit_invested: allocMap.savings,
         unspent_cash: unspentCash,
-        pct: Math.round(((income > 0 ? totalSavingsAndCash : allocMap.savings) / allocDenominator) * 1000) / 10,
-        target_pct: Number(targetSavingsStr) || 20,
+        pct: Math.round((((useLimitBasis || income > 0) ? totalSavingsAndCash : allocMap.savings) / allocDenominator) * 1000) / 10,
+        target_pct: targetSavingsPct,
         color: '#34C759',
       },
     ],
@@ -252,6 +272,8 @@ export async function getDashboardData(userId, { period = 'month', date = null, 
     period: { type: bounds.period, label: bounds.label, start: bounds.startIso, end: bounds.endIso },
     summary: {
       total_balance: totalBalance,
+      monthly_limit: monthlyLimit,
+      period_limit: periodLimit,
       income,
       expense,
       net_cashflow: netCashflow,

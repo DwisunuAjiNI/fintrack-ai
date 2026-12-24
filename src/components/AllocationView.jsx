@@ -27,6 +27,7 @@ export default function AllocationView({
   if (!dashboard) return null;
 
   const { allocation, category_breakdown, income_breakdown, summary } = dashboard;
+  const isLimitBasis = allocation.basis_type === 'limit' && Number(allocation.basis_amount || 0) > 0;
   const totalAllocated = allocation.groups.reduce((s, g) => s + Number(g.amount || 0), 0);
   const donutData = allocation.groups.filter((g) => g.amount > 0);
   const filteredCats =
@@ -77,7 +78,9 @@ export default function AllocationView({
             <div>
               <h3 className="text-[16px] font-bold tracking-tight">Peta Alokasi</h3>
               <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
-                Proporsi {allocation.basis_type === 'income' ? 'Pemasukan' : 'Pengeluaran'}
+                {isLimitBasis
+                  ? `Acuan Batas Dana (${formatCompactRp(allocation.basis_amount)})`
+                  : `Proporsi ${allocation.basis_type === 'income' ? 'Pemasukan' : 'Pengeluaran'}`}
               </p>
             </div>
             <div className="w-9 h-9 rounded-full bg-[#A88DFC]/15 text-[#A88DFC] flex items-center justify-center">
@@ -122,10 +125,10 @@ export default function AllocationView({
             {donutData.length > 0 && (
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="text-[11px] font-semibold" style={{ color: 'var(--ios-text-tertiary)' }}>
-                  Total Terpakai
+                  {isLimitBasis ? 'Batas Dana' : 'Total Terpakai'}
                 </span>
                 <span className="text-[18px] font-extrabold tabular-nums mt-0.5">
-                  {formatCompactRp(totalAllocated)}
+                  {formatCompactRp(isLimitBasis ? allocation.basis_amount : totalAllocated)}
                 </span>
               </div>
             )}
@@ -135,9 +138,16 @@ export default function AllocationView({
         {/* 3 Liquid Glass Pillar Cards */}
         <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
           {allocation.groups.map((g) => {
-            const sharePct =
-              totalAllocated > 0 ? Math.round((Number(g.amount || 0) / totalAllocated) * 100) : 0;
-            const isOverTarget = g.id !== 'savings' && g.pct > g.target_pct;
+            const targetAmt = Number(g.target_amount || 0);
+            const displayPct = isLimitBasis
+              ? Math.round(Number(g.pct || 0))
+              : totalAllocated > 0
+              ? Math.round((Number(g.amount || 0) / totalAllocated) * 100)
+              : 0;
+            const barWidth = isLimitBasis && targetAmt > 0
+              ? Math.min(100, Math.round((Number(g.amount || 0) / targetAmt) * 100))
+              : Math.min(100, displayPct);
+            const isOverTarget = g.id !== 'savings' && (isLimitBasis ? Number(g.amount || 0) > targetAmt : g.pct > g.target_pct);
             const isHealthySavings = g.id === 'savings' && g.pct >= g.target_pct;
 
             return (
@@ -176,18 +186,22 @@ export default function AllocationView({
                       className="text-[13px] font-extrabold tabular-nums"
                       style={{ color: isOverTarget ? '#F87171' : g.color }}
                     >
-                      {sharePct}%
+                      {displayPct}%
                     </span>
                   </div>
                   <div className="text-[11px] tabular-nums mt-0.5" style={{ color: 'var(--ios-text-tertiary)' }}>
-                    {isOverTarget ? 'Melebihi target' : formatRp(g.amount)}
+                    {isLimitBasis && targetAmt > 0
+                      ? `Batas ${formatCompactRp(targetAmt)}${isOverTarget ? ' · Melebihi' : ''}`
+                      : isOverTarget
+                      ? 'Melebihi target'
+                      : formatRp(g.amount)}
                   </div>
 
                   <div className="mt-3 h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--ios-fill)' }}>
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{
-                        width: `${Math.min(100, sharePct)}%`,
+                        width: `${barWidth}%`,
                         backgroundColor: isOverTarget ? '#F87171' : g.color,
                       }}
                     />

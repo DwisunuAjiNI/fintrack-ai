@@ -26,6 +26,9 @@ import {
   CheckCircle2,
   ArrowRight,
   Wand2,
+  Pencil,
+  Check,
+  Target,
 } from 'lucide-react';
 import { CategoryIconBadge, BankBadge, BankLogo } from './IconBadge.jsx';
 import PeriodSegmentedControl from './PeriodSegmentedControl.jsx';
@@ -54,9 +57,25 @@ export default function DashboardView({
   onRunDemo,
   onOpenNewTx,
   onSelectTx,
+  onUpdateMonthlyLimit,
   onNavigate,
 }) {
   const [showAllBanks, setShowAllBanks] = useState(false);
+  const [editingLimit, setEditingLimit] = useState(false);
+  const [limitInput, setLimitInput] = useState('');
+  const [savingLimit, setSavingLimit] = useState(false);
+
+  async function handleSaveLimit(e) {
+    e?.preventDefault();
+    const val = Number(String(limitInput).replace(/[^0-9]/g, '')) || 0;
+    setSavingLimit(true);
+    try {
+      await onUpdateMonthlyLimit?.(val);
+      setEditingLimit(false);
+    } finally {
+      setSavingLimit(false);
+    }
+  }
 
   if (!dashboard) {
     return (
@@ -188,6 +207,109 @@ export default function DashboardView({
           </div>
         </div>
       )}
+
+      {/* Batas Penggunaan Dana Bulanan (Acuan Alokasi 50/30/20) */}
+      <div className="ios-card p-5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl liquid-btn-primary text-white flex items-center justify-center shrink-0">
+              <Target size={19} />
+            </div>
+            <div>
+              <div className="text-[14.5px] font-bold tracking-tight">
+                Batas Penggunaan Dana Bulanan
+              </div>
+              <p className="text-[12px]" style={{ color: 'var(--ios-text-tertiary)' }}>
+                {summary.monthly_limit > 0
+                  ? `Alokasi 50/30/20 mengacu pada batas ${formatRp(summary.monthly_limit)}/bulan`
+                  : 'Atur batas pengeluaran bulanan sebagai acuan otomatis menu Alokasi'}
+              </p>
+            </div>
+          </div>
+
+          {editingLimit ? (
+            <form onSubmit={handleSaveLimit} className="flex items-center gap-2">
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-bold opacity-60">Rp</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={limitInput ? Number(limitInput).toLocaleString('id-ID') : ''}
+                  onChange={(e) => setLimitInput(e.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder="5.000.000"
+                  autoFocus
+                  className="w-40 pl-9 pr-3 py-2 rounded-full text-[13.5px] font-bold tabular-nums ios-input"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingLimit}
+                className="px-4 py-2 rounded-full text-[12.5px] font-bold liquid-btn-primary flex items-center gap-1 ios-press"
+              >
+                <Check size={14} /> Simpan
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingLimit(false)}
+                className="px-3 py-2 rounded-full text-[12px] font-semibold liquid-btn-glass ios-press"
+              >
+                Batal
+              </button>
+            </form>
+          ) : (
+            <div className="flex items-center gap-3">
+              {summary.monthly_limit > 0 && (
+                <div className="text-right">
+                  <div className="text-[16px] font-extrabold tabular-nums">
+                    {formatRp(summary.monthly_limit)}
+                  </div>
+                  <div className="text-[11px] tabular-nums" style={{ color: 'var(--ios-text-tertiary)' }}>
+                    Terpakai {formatCompactRp(summary.expense)} dari {formatCompactRp(summary.period_limit)}
+                  </div>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setLimitInput(summary.monthly_limit > 0 ? String(Math.round(summary.monthly_limit)) : '');
+                  setEditingLimit(true);
+                }}
+                className="px-4 py-2 rounded-full text-[12.5px] font-bold liquid-btn-glass flex items-center gap-1.5 ios-press shrink-0"
+              >
+                <Pencil size={13} className="text-[#8E75FF]" />
+                <span>{summary.monthly_limit > 0 ? 'Ubah Batas' : 'Atur Batas'}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {summary.period_limit > 0 && (() => {
+          const usedPct = Math.round((summary.expense / summary.period_limit) * 100);
+          const barPct = Math.min(100, usedPct);
+          const barColor = usedPct >= 100 ? '#F87171' : usedPct >= 80 ? '#FBBF24' : '#A88DFC';
+          const remaining = Math.max(0, summary.period_limit - summary.expense);
+          return (
+            <div className="space-y-1.5 pt-1">
+              <div className="h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--ios-fill)' }}>
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ width: `${barPct}%`, backgroundColor: barColor }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11.5px] tabular-nums">
+                <span style={{ color: 'var(--ios-text-secondary)' }}>
+                  {usedPct >= 100
+                    ? `Melebihi batas ${formatRp(summary.expense - summary.period_limit)}`
+                    : `Sisa batas periode ini: ${formatRp(remaining)}`}
+                </span>
+                <span className="font-bold" style={{ color: barColor }}>
+                  {usedPct}%
+                </span>
+              </div>
+            </div>
+          );
+        })()}
+      </div>
 
       {/* Hero Summary + 3 Apple Health-style KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">

@@ -740,7 +740,8 @@ app.patch('/api/settings', requireAuth, async (req, res) => {
   const allowed = [
     'gmail_email', 'gmail_app_password', 'gmail_imap_host', 'gmail_imap_port',
     'gemini_api_key', 'auto_sync_enabled', 'auto_sync_interval_min', 'sync_days_back',
-    'alloc_needs_pct', 'alloc_wants_pct', 'alloc_savings_pct', 'theme', 'user_name',
+    'alloc_needs_pct', 'alloc_wants_pct', 'alloc_savings_pct', 'monthly_spending_limit',
+    'theme', 'user_name',
   ];
   for (const key of allowed) {
     if (req.body[key] !== undefined) {
