@@ -212,19 +212,40 @@ export async function askFinanceAgent(userId, userMessage) {
     getDashboardData(userId, { period: 'day' }),
   ]);
 
-  const geminiKey =
-    (await getUserSetting(userId, 'gemini_api_key', '')) ||
-    (await getAppConfig('gemini_api_key', '')) ||
-    process.env.GEMINI_API_KEY ||
-    '';
-  const userLang = (await getUserSetting(userId, 'language', 'id')) || 'id';
-  let reply = '';
+  const rawUserKey = String((await getUserSetting(userId, 'gemini_api_key', '')) || '').trim();
+  const rawAppKey = String((await getAppConfig('gemini_api_key', '')) || '').trim();
+  const rawEnvKey = String(process.env.GEMINI_API_KEY || '').trim();
 
-  if (geminiKey) {
-    reply = await tryGeminiChat(userId, text, { dayData, weekData, monthData }, geminiKey, userLang);
+  const candidateKeys = [rawUserKey, rawAppKey, rawEnvKey].filter(
+    (k, idx, arr) => k && !k.includes('••••') && arr.indexOf(k) === idx
+  );
+  const userLang = (await getUserSetting(userId, 'language', 'id')) || 'id';
+
+  let reply = '';
+  let lastGeminiError = '';
+
+  for (const key of candidateKeys) {
+    const result = await tryGeminiChat(userId, text, { dayData, weekData, monthData }, key, userLang);
+    if (result.text) {
+      reply = result.text;
+      break;
+    }
+    if (result.error) lastGeminiError = result.error;
   }
+
   if (!reply) {
-    reply = buildLocalIntelligentReply(text, { dayData, weekData, monthData }, Boolean(geminiKey));
+    const isFinanceQuery =
+      /(saldo|uang|pengeluaran|pemasukan|transaksi|budget|anggaran|alokasi|jago|livin|mandiri|bca|bni|bsi|bri|btn|boros|hemat|cashflow|ringkasan|investasi|tabungan|dana darurat|inflasi|gaji|kopi|makan|belanja|tagihan|bisa apa|fitur|halo|hai|hello|hi|makasih|terima kasih)/i.test(
+        text
+      );
+    if (isFinanceQuery || candidateKeys.length === 0) {
+      reply = buildLocalIntelligentReply(text, { dayData, weekData, monthData }, candidateKeys.length > 0);
+    } else {
+      reply =
+        userLang === 'en'
+          ? `I couldn't reach Gemini AI right now (${lastGeminiError || 'API key error'}). Please verify your \`GEMINI_API_KEY\` in Vercel Environment Variables and redeploy.`
+          : `Maaf, koneksi ke **Gemini AI** sedang gagal (${lastGeminiError || 'API key tidak valid'}). Pastikan nilai \`GEMINI_API_KEY\` di Vercel Environment Variables benar (dimulai dengan \`AIza...\`) lalu Redeploy.`;
+    }
   }
 
   await execute('INSERT INTO ai_chat_history (user_id, role, content, created_at) VALUES (?, ?, ?, ?)', [
@@ -271,26 +292,46 @@ async function tryGeminiChat(userId, userMessage, { dayData, weekData, monthData
     const langDirective =
       userLang === 'en'
         ? 'Respond in clear, friendly, natural English.'
-        : 'Respond in natural, friendly Indonesian (bahasa Indonesia santai tapi profesional).';
+        : 'Jawab dalam bahasa Indonesia yang natural, cerdas, jelas, dan ramah.';
 
-    const systemPrompt = `Kamu adalah FinTrack AI, asisten keuangan pribadi yang sangat cerdas, natural, dan ramah.
+    const systemPrompt = `Kamu adalah FinTrack AI — asisten AI serba bisa yang sangat pintar (seperti Gemini) dan juga memiliki akses langsung ke data keuangan pribadi pengguna.
 ${langDirective}
 Aturan penting:
-1. Jawab PERTANYAAN PENGGUNA secara langsung dan relevan — jangan memaksakan ringkasan keuangan kalau pengguna hanya menyapa, bertanya kemampuanmu, atau bertanya topik umum.
-2. Kalau pengguna bertanya soal keuangannya (pengeluaran, pemasukan, saldo, bank, alokasi, budget, merchant, saran hemat), gunakan data aktual berikut secara akurat (dalam Rupiah):
+1. Kamu BISA dan WAJIB menjawab SEMUA jenis pertanyaan pengguna — termasuk pengetahuan umum, tokoh dunia/Indonesia, sejarah, sains, teknologi, coding, bisnis, maupun obrolan santai. JANGAN membatasi diri hanya pada topik aplikasi ini.
+2. JANGAN menyebutkan data keuangan pengguna kecuali pengguna memang bertanya tentang keuangan/transaksi/saldo/budget/bank mereka.
+3. Jika pengguna bertanya tentang keuangannya (pengeluaran, pemasukan, saldo, bank, alokasi, batas dana bulanan, merchant, saran hemat), gunakan data aktual berikut secara akurat (dalam Rupiah):
 ${JSON.stringify(context)}
-3. Jika pengguna bertanya "kamu bisa apa aja", jelaskan secara jelas kemampuanmu: analisis pengeluaran/pemasukan harian-tahunan, perbandingan antar bank (Bank Jago, Livin' Mandiri, BCA, BNI, BSI), cek kesehatan alokasi 50/30/20 & budget, saran penghematan personal, serta catat transaksi cepat lewat chat (misal: "beli kopi 38rb jago").
-4. Jawab singkat, jelas, dan langsung ke inti.`;
+4. Jawab langsung ke inti pertanyaan dengan rapi dan informatif.`;
+
+    // Sanitize multi-turn history so Gemini NEVER rejects with HTTP 400 (must start with 'user' and strictly alternate)
+    const rawTurns = recentHistory
+      .slice(0, -1)
+      .filter((m) => m && String(m.content || '').trim())
+      .map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        text: String(m.content).trim(),
+      }));
+
+    const sanitized = [];
+    for (const turn of rawTurns) {
+      if (sanitized.length === 0 && turn.role !== 'user') continue;
+      if (sanitized.length > 0 && sanitized[sanitized.length - 1].role === turn.role) {
+        sanitized[sanitized.length - 1].text += `\n${turn.text}`;
+      } else {
+        sanitized.push({ ...turn });
+      }
+    }
+    if (sanitized.length > 0 && sanitized[sanitized.length - 1].role === 'user') {
+      sanitized.pop();
+    }
 
     const contents = [
-      ...recentHistory.slice(0, -1).map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }],
-      })),
+      ...sanitized.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
       { role: 'user', parts: [{ text: userMessage }] },
     ];
 
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+    let lastErr = '';
     for (const model of models) {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -300,18 +341,24 @@ ${JSON.stringify(context)}
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents,
-            generationConfig: { temperature: 0.6, maxOutputTokens: 900 },
+            generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
           }),
         }
       );
-      if (!res.ok) continue;
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        lastErr = `${model} HTTP ${res.status}: ${errBody?.error?.message || res.statusText}`;
+        console.error('[FinTrack Gemini Error]', lastErr);
+        continue;
+      }
       const json = await res.json();
       const out = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-      if (out) return out;
+      if (out) return { text: out, error: '' };
     }
-    return '';
-  } catch {
-    return '';
+    return { text: '', error: lastErr };
+  } catch (err) {
+    console.error('[FinTrack Gemini Exception]', err?.message);
+    return { text: '', error: err?.message || 'Network error' };
   }
 }
 
