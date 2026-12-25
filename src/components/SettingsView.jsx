@@ -202,7 +202,7 @@ export default function SettingsView({
         </div>
       </div>
 
-      {/* 2. Gmail Auto-Tracking */}
+      {/* 2. Gmail Auto-Tracking (Direct 1-Click Google Gmail — No Akun Google / App Password tabs) */}
       <div className="ios-card p-5 space-y-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl liquid-btn-primary text-white flex items-center justify-center">
@@ -216,123 +216,61 @@ export default function SettingsView({
           </div>
         </div>
 
-        <div className="ios-segmented grid grid-cols-2 gap-1">
-          <button
-            type="button"
-            onClick={() => setAuthTab('google')}
-            className={`py-2 px-3 rounded-full text-[13px] font-semibold transition-all flex items-center justify-center gap-2 ${
-              authTab === 'google' ? 'ios-segmented-active' : 'opacity-65 hover:opacity-100'
-            }`}
-          >
-            <GoogleLogo />
-            <span>Akun Google</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setAuthTab('imap')}
-            className={`py-2 px-3 rounded-full text-[13px] font-semibold transition-all ${
-              authTab === 'imap' ? 'ios-segmented-active' : 'opacity-65 hover:opacity-100'
-            }`}
-          >
-            App Password
-          </button>
-        </div>
-
-        {authTab === 'google' ? (
-          user?.google_connected ? (
-            <div className="tx-pill-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center shadow-sm">
-                  <GoogleLogo />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5 text-[14px] font-bold text-[#34D399]">
-                    <CheckCircle2 size={15} /> Gmail Terhubung
-                  </div>
-                  <div className="text-[12px]" style={{ color: 'var(--ios-text-secondary)' }}>
-                    {user.email}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onSyncGmail}
-                  className="px-4 py-2 rounded-full text-[12px] font-bold liquid-btn-primary flex items-center gap-1.5 ios-press"
-                >
-                  <RefreshCw size={13} /> Sync Sekarang
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await api.disconnectGoogle();
-                    await onSettingsSaved();
-                    onToast('Akses Gmail Google diputuskan.', 'info');
-                  }}
-                  className="px-3.5 py-2 rounded-full text-[12px] font-semibold text-red-400 bg-red-500/12 ios-press"
-                >
-                  Putuskan
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="tx-pill-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-[13px]" style={{ color: 'var(--ios-text-secondary)' }}>
-                Hubungkan Google dalam 1 klik untuk auto-track transaksi bank dari Gmail.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!googleOAuthReady) {
-                    onToast('Google OAuth belum diaktifkan di server.', 'error');
-                    return;
-                  }
-                  window.location.href = '/api/auth/google/start';
-                }}
-                className="px-5 py-2.5 rounded-full text-[13px] font-bold bg-white text-[#141418] flex items-center gap-2.5 shrink-0 ios-press shadow-md"
-              >
+        {user?.google_connected ? (
+          <div className="tx-pill-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center shadow-sm">
                 <GoogleLogo />
-                <span>Sign in with Google</span>
-              </button>
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5 text-[14px] font-bold text-[#34D399]">
+                  <CheckCircle2 size={15} /> Gmail Terhubung
+                </div>
+                <div className="text-[12px]" style={{ color: 'var(--ios-text-secondary)' }}>
+                  {user.email}
+                </div>
+              </div>
             </div>
-          )
-        ) : (
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
-                type="email"
-                value={gmailEmail}
-                onChange={(e) => setGmailEmail(e.target.value)}
-                placeholder="nama.kamu@gmail.com"
-                className="w-full px-4 py-2.5 rounded-2xl text-[14px] ios-input"
-              />
-              <input
-                type="password"
-                value={gmailPassword}
-                onChange={(e) => setGmailPassword(e.target.value)}
-                placeholder="Google App Password (16 huruf)"
-                className="w-full px-4 py-2.5 rounded-2xl text-[14px] ios-input"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleTestGmail}
-                disabled={testing}
-                className="px-4 py-2 rounded-full text-[12px] font-semibold liquid-btn-glass flex items-center gap-1.5 ios-press"
-              >
-                <ShieldCheck size={14} className="text-emerald-400" />
-                {testing ? 'Mengetes...' : 'Tes Koneksi'}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSaveAll(true)}
-                disabled={saving}
+                onClick={onSyncGmail}
                 className="px-4 py-2 rounded-full text-[12px] font-bold liquid-btn-primary flex items-center gap-1.5 ios-press"
               >
-                <RefreshCw size={13} /> Simpan &amp; Sync
+                <RefreshCw size={13} /> Sync Sekarang
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await api.disconnectGoogle();
+                  await onSettingsSaved();
+                  onToast('Akses Gmail Google diputuskan.', 'info');
+                }}
+                className="px-3.5 py-2 rounded-full text-[12px] font-semibold text-red-400 bg-red-500/12 ios-press"
+              >
+                Putuskan
               </button>
             </div>
+          </div>
+        ) : (
+          <div className="tx-pill-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-[13px]" style={{ color: 'var(--ios-text-secondary)' }}>
+              Hubungkan Google dalam 1 klik untuk auto-track transaksi bank dari Gmail.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                if (!googleOAuthReady) {
+                  onToast('Google OAuth belum diaktifkan di server.', 'error');
+                  return;
+                }
+                window.location.href = '/api/auth/google/start';
+              }}
+              className="px-5 py-2.5 rounded-full text-[13px] font-bold bg-white text-[#141418] flex items-center gap-2.5 shrink-0 ios-press shadow-md"
+            >
+              <GoogleLogo />
+              <span>Sign in with Google</span>
+            </button>
           </div>
         )}
 
