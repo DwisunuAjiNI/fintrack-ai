@@ -209,35 +209,37 @@ app.post('/api/auth/google/disconnect', requireAuth, async (req, res) => {
   res.json({ ok: true, message: 'Akses Gmail Google diputuskan.' });
 });
 
-// Privacy Policy & Terms (Required by Google OAuth Verification)
+// Privacy Policy & Terms (Google OAuth Verification & Limited Use Compliant)
 app.get('/privacy', (req, res) => {
   res.type('html').send(`<!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kebijakan Privasi — FinTrack AI</title>
-<style>body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;max-width:720px;margin:48px auto;padding:0 20px;color:#1c1c1e;line-height:1.65;background:#f2f2f7}.card{background:#fff;padding:32px;border-radius:24px;box-shadow:0 4px 20px rgba(0,0,0,.05)}h1{margin-top:0}a{color:#007aff}</style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy Policy — FinTrack</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;max-width:740px;margin:48px auto;padding:0 20px;color:#1c1c1e;line-height:1.65;background:#f2f2f7}.card{background:#fff;padding:32px;border-radius:24px;box-shadow:0 4px 20px rgba(0,0,0,.05)}h1,h2{margin-top:0}a{color:#7C5CFA}</style>
 </head><body><div class="card">
-<h1>Kebijakan Privasi FinTrack AI</h1>
-<p>FinTrack AI menghormati privasi data keuangan Anda sepenuhnya.</p>
+<h1>Privacy Policy — FinTrack</h1>
+<p>FinTrack respects your financial privacy and is committed to protecting your personal data.</p>
 <ul>
-<li><strong>Akses Gmail Read-Only:</strong> FinTrack AI hanya meminta izin baca (<code>gmail.readonly</code>) untuk mendeteksi email notifikasi transaksi dari Bank Jago dan Livin' by Mandiri. Kami tidak pernah mengirim, mengubah, atau menghapus email Anda.</li>
-<li><strong>Isolasi &amp; Enkripsi Data:</strong> Setiap pengguna memiliki ruang data pribadi terpisah. Token OAuth Google disimpan dalam bentuk terenkripsi AES-256-GCM.</li>
-<li><strong>Tidak Ada Penjualan Data:</strong> Data keuangan dan email Anda tidak pernah dijual atau dibagikan ke pihak ketiga untuk iklan.</li>
-<li><strong>Kontrol Penuh:</strong> Anda dapat memutuskan koneksi Google atau menghapus data kapan saja dari menu Pengaturan.</li>
+<li><strong>Read-Only Gmail Access (<code>gmail.readonly</code>):</strong> FinTrack requests read-only access solely to scan banking transaction notification emails (such as Bank Jago, Livin' by Mandiri, BCA, BTN, BRI, BNI, and BSI) and automatically record your personal income and expenses. We never send, modify, or delete any emails.</li>
+<li><strong>Data Isolation &amp; Encryption:</strong> Every user workspace is strictly isolated. Google OAuth tokens are encrypted at rest using AES-256-GCM.</li>
+<li><strong>No Sale of Data &amp; No AI Model Training:</strong> Your financial and Gmail data is never sold, shared with third parties for advertising, or used to develop, improve, or train generalized AI/ML models.</li>
+<li><strong>Full Control &amp; Revocation:</strong> You may disconnect your Google account or delete your data at any time from Settings or your Google Account permissions page.</li>
 </ul>
-<p><a href="/">← Kembali ke FinTrack AI</a></p>
+<h2>Google API Services User Data Policy (Limited Use Disclosure)</h2>
+<p>FinTrack's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+<p><a href="/">← Back to FinTrack</a></p>
 </div></body></html>`);
 });
 
 app.get('/terms', (req, res) => {
   res.type('html').send(`<!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ketentuan Layanan — FinTrack AI</title>
-<style>body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;max-width:720px;margin:48px auto;padding:0 20px;color:#1c1c1e;line-height:1.65;background:#f2f2f7}.card{background:#fff;padding:32px;border-radius:24px;box-shadow:0 4px 20px rgba(0,0,0,.05)}h1{margin-top:0}a{color:#007aff}</style>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terms of Service — FinTrack</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;max-width:740px;margin:48px auto;padding:0 20px;color:#1c1c1e;line-height:1.65;background:#f2f2f7}.card{background:#fff;padding:32px;border-radius:24px;box-shadow:0 4px 20px rgba(0,0,0,.05)}h1{margin-top:0}a{color:#7C5CFA}</style>
 </head><body><div class="card">
-<h1>Ketentuan Layanan FinTrack AI</h1>
-<p>FinTrack AI adalah alat bantu pencatatan dan analisis keuangan pribadi otomatis berbasis notifikasi email bank.</p>
-<p>Analisis AI bersifat informatif untuk membantu pengelolaan anggaran pribadi dan bukan merupakan nasihat investasi atau pajak resmi.</p>
-<p><a href="/">← Kembali ke FinTrack AI</a></p>
+<h1>Terms of Service — FinTrack</h1>
+<p>FinTrack is a personal finance tracking and budgeting tool that parses bank transaction notifications to help you monitor your cashflow and spending limits.</p>
+<p>AI insights and summaries are provided for personal informational purposes only and do not constitute official financial, investment, or tax advice.</p>
+<p><a href="/">← Back to FinTrack</a></p>
 </div></body></html>`);
 });
 
