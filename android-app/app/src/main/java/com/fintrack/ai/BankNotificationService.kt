@@ -29,13 +29,15 @@ class BankNotificationService : NotificationListenerService() {
         if (sbn == null) return
         val pkg = (sbn.packageName ?: "").lowercase()
 
-        // Strictly filter ONLY supported Indonesian banks (Jago, Livin', BCA, BNI, BSI) for privacy
+        // Strictly filter ONLY supported Indonesian banks (Jago, Livin', BCA, BNI, BSI, BRI, BTN) for privacy
         val bankAppLabel = when {
             pkg.contains("jago") -> "Bank Jago"
             pkg.contains("livin") || pkg.contains("mandiri") || pkg.contains("bmri") -> "Livin' by Mandiri"
             pkg.contains("bca") || pkg.contains("mybca") -> "BCA"
             pkg.contains("bni") || pkg.contains("wondr") -> "BNI"
             pkg.contains("bsi") || pkg.contains("bsm") || pkg.contains("byond") -> "BSI"
+            pkg.contains("brimo") || pkg.contains("id.co.bri") -> "BRI"
+            pkg.contains("id.co.btn") || pkg.contains("btn.mobile") -> "BTN"
             else -> return
         }
 

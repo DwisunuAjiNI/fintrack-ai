@@ -4,8 +4,13 @@ import { encryptSecret, decryptSecret } from './crypto.js';
 import { parseBankEmail } from './parser.js';
 import { getAppUrl } from './env.js';
 
-// Non-sensitive Sign-In scopes only -> zero "Google hasn't verified this app" warning!
-const SCOPES = ['openid', 'email', 'profile'].join(' ');
+// 1-click Google Sign-In + Read-Only Gmail access for automatic bank email tracking
+const SCOPES = [
+  'openid',
+  'email',
+  'profile',
+  'https://www.googleapis.com/auth/gmail.readonly',
+].join(' ');
 
 /**
  * Stateless signed OAuth state token (HMAC-SHA256) so it works seamlessly across Vercel serverless instances!
@@ -60,7 +65,9 @@ export async function buildGoogleAuthUrl(req) {
     redirect_uri: redirectUri,
     response_type: 'code',
     scope: SCOPES,
-    prompt: 'select_account',
+    access_type: 'offline',
+    include_granted_scopes: 'true',
+    prompt: 'consent select_account',
     state,
   });
 

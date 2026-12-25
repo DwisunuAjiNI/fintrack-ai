@@ -221,7 +221,8 @@ export default function App() {
         if (!localStorage.getItem('fintrack_lang')) {
           setNeedsLanguagePick(true);
         }
-        showToast(`Selamat datang, ${me.user.name}!`, 'success');
+        showToast(`Selamat datang, ${me.user.name}! Menyinkronkan transaksi...`, 'success');
+        handleSyncGmail().catch(() => {});
       }
     });
   }, []);
