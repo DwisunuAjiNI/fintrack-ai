@@ -67,6 +67,12 @@ function detectBankSource(from = '', subject = '', body = '') {
   if (f.includes('bankbsi.co.id') || haystack.includes('byond') || haystack.includes('bsi mobile') || haystack.includes('bank syariah indonesia') || /\bbsi\b/.test(haystack)) {
     return { account_id: 'bsi', bank_source: 'BSI' };
   }
+  if (f.includes('btn.co.id') || haystack.includes('btn mobile') || haystack.includes('bale by btn') || haystack.includes('bank btn') || /\bbtn\b/.test(haystack)) {
+    return { account_id: 'btn', bank_source: 'BTN' };
+  }
+  if (f.includes('bri.co.id') || haystack.includes('brimo') || haystack.includes('bank bri') || haystack.includes('britama') || /\bbri\b/.test(haystack)) {
+    return { account_id: 'bri', bank_source: 'BRI' };
+  }
   return null;
 }
 

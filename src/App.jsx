@@ -564,7 +564,7 @@ export default function App() {
         )}
 
         {/* Page Body */}
-        <main className="flex-1 px-4 sm:px-7 py-5 max-w-[1380px] w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-7 pt-[max(1.25rem,env(safe-area-inset-top))] lg:pt-5 pb-5 max-w-[1380px] w-full mx-auto">
           {tab === 'dashboard' && (
             <DashboardView
               user={user}

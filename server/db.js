@@ -265,6 +265,8 @@ export const DEFAULT_BANK_ACCOUNTS = [
   ['bca', 'BCA', 'bca', 'Tahapan BCA / myBCA', 0, '#00529C', '#DBEAFE'],
   ['bni', 'BNI', 'bni', 'wondr by BNI / Taplus', 0, '#F15A23', '#FFEDD5'],
   ['bsi', 'BSI', 'bsi', 'BYOND by BSI', 0, '#00A39D', '#CCFBF1'],
+  ['bri', 'BRI', 'bri', 'BRImo / BritAma', 0, '#00529C', '#DBEAFE'],
+  ['btn', 'BTN', 'btn', 'BTN Mobile / Bale', 0, '#00529C', '#E0F2FE'],
   ['cash_other', 'Tunai / Lainnya', 'cash', 'Dompet Tunai', 0, '#34C759', '#DCFCE7'],
 ];
 

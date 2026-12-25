@@ -149,8 +149,17 @@ export async function syncGmailForUser(userId, mode = 'gmail_sync') {
       const searchQueries = [
         { from: 'jago.com', since: sinceDate },
         { from: 'bankmandiri.co.id', since: sinceDate },
+        { from: 'bca.co.id', since: sinceDate },
+        { from: 'btn.co.id', since: sinceDate },
+        { from: 'bri.co.id', since: sinceDate },
+        { from: 'bni.co.id', since: sinceDate },
+        { from: 'bankbsi.co.id', since: sinceDate },
         { subject: 'Bank Jago', since: sinceDate },
         { subject: 'Livin', since: sinceDate },
+        { subject: 'myBCA', since: sinceDate },
+        { subject: 'BCA', since: sinceDate },
+        { subject: 'BTN', since: sinceDate },
+        { subject: 'BRImo', since: sinceDate },
       ];
       const uidSet = new Set();
       for (const query of searchQueries) {

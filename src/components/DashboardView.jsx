@@ -321,42 +321,33 @@ export default function DashboardView({
         </div>
       </div>
 
-      {/* Onboarding Banner if database is still empty */}
+      {/* Onboarding Banner if database is still empty (No confusing demo data button) */}
       {summary.tx_count === 0 && (
-        <div
-          className="ios-card p-5 border-blue-500/25 relative overflow-hidden"
-          style={{
-            background:
-              'linear-gradient(135deg, rgba(0,122,255,0.09) 0%, rgba(88,86,214,0.08) 50%, rgba(52,199,89,0.07) 100%)',
-          }}
-        >
+        <div className="ios-card p-5 relative overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-blue-600 dark:text-blue-400">
-                <Sparkles size={14} /> FinTrack AI Agent Siap Bekerja
+              <div className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#8E75FF]">
+                <Sparkles size={14} /> FinTrack Siap Melacak Keuanganmu
               </div>
-              <h2 className="text-[18px] font-bold tracking-tight">
-                Mulai auto-track Bank Jago &amp; Livin&apos; by Mandiri dari Gmail kamu
+              <h2 className="text-[17px] font-bold tracking-tight">
+                Hubungkan Gmail untuk auto-track transaksi bankmu
               </h2>
-              <p className="text-[13px] max-w-2xl" style={{ color: 'var(--ios-text-secondary)' }}>
-                Hubungkan Gmail sekali di Pengaturan agar AI Agent memindai notifikasi bank otomatis, atau coba
-                Simulasi Gmail sekarang untuk langsung melihat dashboard, alokasi, dan AI chat beraksi.
+              <p className="text-[12.5px] max-w-2xl" style={{ color: 'var(--ios-text-secondary)' }}>
+                Buka <strong>Pengaturan → Auto-Tracking Gmail → App Password</strong> untuk membaca otomatis email notifikasi BCA, BTN, BRI, BNI, BSI, Bank Jago, &amp; Livin&apos; Mandiri, atau catat transaksi manual langsung.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
-                onClick={onRunDemo}
-                disabled={syncing}
-                className="px-4 py-2.5 rounded-2xl text-[13px] font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] flex items-center gap-2 shadow-lg shadow-blue-500/20 ios-press"
+                onClick={() => onNavigate('settings')}
+                className="px-4 py-2.5 rounded-full text-[13px] font-bold liquid-btn-primary flex items-center gap-1.5 ios-press"
               >
-                <Wand2 size={15} /> Simulasi Sync Gmail
+                <MailCheck size={15} /> Hubungkan Gmail
               </button>
               <button
-                onClick={() => onNavigate('settings')}
-                className="px-4 py-2.5 rounded-2xl text-[13px] font-semibold border ios-press"
-                style={{ backgroundColor: 'var(--ios-card)', borderColor: 'var(--ios-border)' }}
+                onClick={onOpenNewTx}
+                className="px-4 py-2.5 rounded-full text-[13px] font-semibold liquid-btn-glass flex items-center gap-1.5 ios-press"
               >
-                Setup Gmail Asli
+                <Plus size={15} /> Catat Transaksi
               </button>
             </div>
           </div>
