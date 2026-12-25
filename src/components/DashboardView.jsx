@@ -330,19 +330,18 @@ export default function DashboardView({
                 <Sparkles size={14} /> FinTrack Siap Melacak Keuanganmu
               </div>
               <h2 className="text-[17px] font-bold tracking-tight">
-                Sinkronkan Gmail untuk auto-track transaksi bankmu
+                Hubungkan Gmail untuk auto-track transaksi bankmu
               </h2>
               <p className="text-[12.5px] max-w-2xl" style={{ color: 'var(--ios-text-secondary)' }}>
-                Tekan <strong>Sync Gmail</strong> untuk membaca otomatis email notifikasi BCA, BTN, BRI, BNI, BSI, Bank Jago, &amp; Livin&apos; Mandiri, atau catat transaksi manual langsung.
+                Buka menu <strong>Pengaturan → Auto-Tracking Gmail</strong> untuk membaca otomatis email notifikasi BCA, BTN, BRI, BNI, BSI, Bank Jago, &amp; Livin&apos; Mandiri, atau catat transaksi manual langsung.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
-                onClick={gmailConfigured ? onSyncGmail : () => onNavigate('settings')}
-                disabled={syncing}
+                onClick={() => onNavigate('settings')}
                 className="px-4 py-2.5 rounded-full text-[13px] font-bold liquid-btn-primary flex items-center gap-1.5 ios-press"
               >
-                <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Menyinkronkan...' : 'Sync Gmail'}
+                <MailCheck size={15} /> Hubungkan Gmail
               </button>
               <button
                 onClick={onOpenNewTx}
